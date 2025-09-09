@@ -1,0 +1,591 @@
+/* 全局样式重置 */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    background-color: #1a1a1a;
+    color: #fff;
+    overflow: hidden;
+}
+
+/* 游戏容器 */
+.game-container {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* 背景图片容器 */
+.background-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image: url('/static/images/foggy_tavern_background.png');
+    background-size: cover;
+    background-position: center;
+    z-index: -1;
+    filter: brightness(0.5);
+    transition: background-image 1s ease-in-out;
+}
+
+/* 游戏标题 */
+.game-header {
+    background-color: rgba(0, 0, 0, 0.8);
+    padding: 15px 20px;
+    text-align: center;
+    border-bottom: 2px solid #333;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+}
+
+/* UI控制按钮组 */
+.ui-controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.ui-controls .ui.button.small {
+    font-size: 0.85rem;
+    padding: 5px 10px;
+}
+
+/* 折叠/展开状态的UI样式 */
+/* 完全隐藏UI */
+.game-container.fullscreen .game-main {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+
+.game-container.fullscreen .game-header {
+    background-color: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(5px);
+    transition: background-color 0.3s ease;
+}
+
+/* 隐藏信息面板 */
+.game-container.hide-info .info-panel {
+    transform: translateX(-100%);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.game-container.hide-info .interaction-panel {
+    width: 100%;
+    transition: width 0.3s ease;
+}
+
+/* 隐藏对话区域 */
+.game-container.hide-dialogue .dialogue-area {
+    transform: translateY(100%);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.game-container.hide-dialogue .game-actions {
+    margin-bottom: auto;
+}
+
+/* 迷你模式 - 精简UI */
+.game-container.mini-ui .info-panel,
+.game-container.mini-ui .interaction-panel {
+    width: 50%;
+    max-width: 300px;
+    background-color: rgba(0, 0, 0, 0.8);
+    border-radius: 10px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+}
+
+.game-container.mini-ui .game-main {
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 20px;
+}
+
+.game-header h1 {
+    color: #ffd700;
+    font-size: 1.8rem;
+    font-weight: bold;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+}
+
+/* 主游戏区域 */
+.game-main {
+    flex: 1;
+    display: flex;
+    gap: 20px;
+    padding: 20px;
+    overflow: hidden;
+    min-height: 0;
+}
+
+/* 左侧信息面板 */
+.info-panel {
+    width: 40%;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* 右侧交互面板 */
+.interaction-panel {
+    width: 60%;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-height: 0;
+}
+
+/* 场景信息 */
+.scene-info {
+    background-color: rgba(0, 0, 0, 0.7);
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(5px);
+}
+
+.scene-info h2 {
+    color: #ffd700;
+    margin-bottom: 15px;
+    font-size: 1.5rem;
+    text-align: center;
+}
+
+.scene-info h3 {
+    color: #fff;
+    margin: 15px 0 10px 0;
+    font-size: 1.2rem;
+    border-bottom: 1px solid #444;
+    padding-bottom: 5px;
+}
+
+.scene-info .scrollable-content {
+    max-height: 150px;
+    overflow-y: auto;
+    margin-bottom: 15px;
+    line-height: 1.6;
+}
+
+/* 自定义滚动条 */
+.scrollable-content::-webkit-scrollbar {
+    width: 8px;
+}
+
+.scrollable-content::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+}
+
+.scrollable-content::-webkit-scrollbar-thumb {
+    background: rgba(255, 215, 0, 0.5);
+    border-radius: 4px;
+}
+
+.scrollable-content::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 215, 0, 0.7);
+}
+
+/* 物品列表和人物列表 */
+.items-list, .characters-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.item-card, .character-card {
+    background-color: rgba(255, 255, 255, 0.1);
+    padding: 10px 15px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border: 1px solid transparent;
+}
+
+.item-card:hover, .character-card:hover {
+    background-color: rgba(255, 215, 0, 0.2);
+    border-color: #ffd700;
+    transform: translateX(5px);
+}
+
+.item-card.selected, .character-card.selected {
+    background-color: rgba(255, 215, 0, 0.3);
+    border-color: #ffd700;
+}
+
+/* 玩家物品栏 */
+.inventory {
+    background-color: rgba(0, 0, 0, 0.7);
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(5px);
+}
+
+.inventory h3 {
+    color: #ffd700;
+    margin-bottom: 15px;
+    font-size: 1.2rem;
+}
+
+/* 游戏操作按钮 */
+.game-actions {
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+    flex-wrap: wrap;
+    padding: 15px;
+    background-color: rgba(0, 0, 0, 0.7);
+    border-radius: 10px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(5px);
+}
+
+/* 对话区域 */
+.dialogue-area {
+    flex: 1;
+    background-color: rgba(0, 0, 0, 0.7);
+    border-radius: 10px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(5px);
+    min-height: 0;
+}
+
+#dialogue-history {
+    flex: 1;
+    overflow-y: scroll;
+    margin-bottom: 15px;
+    line-height: 1.6;
+    padding-right: 8px;
+    max-height: calc(100vh - 400px);
+}
+
+/* 对话历史区域自定义滚动条 */
+#dialogue-history::-webkit-scrollbar {
+    width: 8px;
+}
+
+#dialogue-history::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+}
+
+#dialogue-history::-webkit-scrollbar-thumb {
+    background: rgba(255, 215, 0, 0.5);
+    border-radius: 4px;
+}
+
+#dialogue-history::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 215, 0, 0.7);
+}
+
+.dialogue-message {
+    margin-bottom: 15px;
+    padding: 10px 15px;
+    border-radius: 8px;
+    max-width: 80%;
+}
+
+.dialogue-message.system {
+    background-color: rgba(0, 123, 255, 0.2);
+    border-left: 3px solid #007bff;
+    align-self: flex-start;
+}
+
+.dialogue-message.character {
+    background-color: rgba(255, 193, 7, 0.2);
+    border-left: 3px solid #ffc107;
+    align-self: flex-start;
+}
+
+.dialogue-message.player {
+    background-color: rgba(40, 167, 69, 0.2);
+    border-left: 3px solid #28a745;
+    align-self: flex-end;
+}
+
+.dialogue-message .speaker {
+    font-weight: bold;
+    margin-bottom: 5px;
+    color: #ffd700;
+}
+
+.dialogue-input-container {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.dialogue-input-container .ui.input {
+    flex: 1;
+}
+
+.dialogue-input-container input {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    border-color: #555;
+}
+
+.dialogue-input-container input:focus {
+    border-color: #ffd700 !important;
+    box-shadow: 0 0 5px rgba(255, 215, 0, 0.5) !important;
+}
+
+/* 模态框 */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.8);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.modal.visible {
+    opacity: 1;
+    visibility: visible;
+}
+
+.modal-content {
+    background-color: #2c2c2c;
+    border-radius: 10px;
+    width: 90%;
+    max-width: 500px;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px;
+    border-bottom: 1px solid #444;
+}
+
+.modal-header h2 {
+    color: #ffd700;
+    margin: 0;
+}
+
+.close-button {
+    background: none;
+    border: none;
+    color: #fff;
+    font-size: 1.5rem;
+    cursor: pointer;
+    padding: 0;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 50%;
+    transition: background-color 0.3s ease;
+}
+
+.close-button:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.modal-body {
+    flex: 1;
+    padding: 20px;
+    overflow-y: auto;
+    line-height: 1.6;
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 20px;
+    border-top: 1px solid #444;
+}
+
+/* 按钮样式覆盖 */
+.ui.button {
+    background-color: #333;
+    color: #fff;
+    border: 1px solid #555;
+    transition: all 0.3s ease;
+}
+
+.ui.button:hover {
+    background-color: #444;
+    border-color: #ffd700;
+    color: #ffd700;
+}
+
+.ui.button.primary {
+    background-color: #ffd700;
+    color: #000;
+    border: 1px solid #ffd700;
+}
+
+.ui.button.primary:hover {
+    background-color: #ffed4a;
+    border-color: #ffed4a;
+    color: #000;
+}
+
+.ui.button.secondary {
+    background-color: transparent;
+    color: #fff;
+    border: 1px solid #555;
+}
+
+.ui.button.secondary:hover {
+    background-color: rgba(255, 215, 0, 0.2);
+    border-color: #ffd700;
+    color: #ffd700;
+}
+
+/* 响应式设计 */
+@media (max-width: 1024px) {
+    .game-main {
+        flex-direction: column;
+    }
+    
+    .info-panel,
+    .interaction-panel {
+        width: 100%;
+    }
+    
+    .scene-info .scrollable-content {
+        max-height: 120px;
+    }
+}
+
+@media (max-width: 768px) {
+    .game-main {
+        padding: 10px;
+        gap: 10px;
+    }
+    
+    .game-header h1 {
+        font-size: 1.5rem;
+    }
+    
+    .scene-info,
+    .inventory,
+    .game-actions,
+    .dialogue-area {
+        padding: 15px;
+    }
+    
+    .dialogue-input-container {
+        flex-direction: column;
+    }
+    
+    .dialogue-input-container .ui.input {
+        width: 100%;
+    }
+}
+
+/* 隐藏类 */
+.hidden {
+    display: none !important;
+}
+
+/* 模态框场景选项样式 */
+.scene-option {
+    background-color: rgba(255, 255, 255, 0.1);
+    border: 2px solid rgba(255, 215, 0, 0.3);
+    border-radius: 8px;
+    padding: 12px 20px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-align: center;
+    font-weight: bold;
+    color: #fff;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+}
+
+.scene-option:hover {
+    background-color: rgba(255, 215, 0, 0.2);
+    border-color: #ffd700;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(255, 215, 0, 0.3);
+}
+
+.scene-option.selected {
+    background-color: rgba(255, 215, 0, 0.4);
+    border-color: #ffd700;
+    box-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+}
+
+/* 模态框物品选项样式 */
+.item-option {
+    background-color: rgba(255, 255, 255, 0.1);
+    border: 2px solid rgba(255, 215, 0, 0.3);
+    border-radius: 8px;
+    padding: 12px 20px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-align: center;
+    font-weight: bold;
+    color: #fff;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+}
+
+.item-option:hover {
+    background-color: rgba(255, 215, 0, 0.2);
+    border-color: #ffd700;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(255, 215, 0, 0.3);
+}
+
+.item-option.selected {
+    background-color: rgba(255, 215, 0, 0.4);
+    border-color: #ffd700;
+    box-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+}
+
+/* 动画效果 */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.fade-in {
+    animation: fadeIn 0.5s ease-out;
+}
