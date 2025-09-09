@@ -1,3 +1,6 @@
+/* 哥特式暗黑主题样式 */
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap');
+
 /* 全局样式重置 */
 * {
     margin: 0;
@@ -5,35 +8,797 @@
     box-sizing: border-box;
 }
 
-body {
-    font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
-    background-color: #1a1a1a;
-    color: #fff;
-    overflow: hidden;
+:root {
+    --primary-gold: #d4af37;
+    --secondary-gold: #ffd700;
+    --dark-bg: #0a0a0a;
+    --darker-bg: #050505;
+    --card-bg: rgba(20, 20, 20, 0.9);
+    --text-primary: #e0e0e0;
+    --text-secondary: #b0b0b0;
+    --border-color: #333;
+    --shadow-color: rgba(212, 175, 55, 0.2);
+    --glow-color: rgba(212, 175, 55, 0.4);
 }
 
-/* 游戏容器 */
+body {
+    font-family: 'Crimson Text', serif;
+    background: linear-gradient(135deg, #0a0a0a 0%, #1a0a0a 50%, #0a0a0a 100%);
+    color: var(--text-primary);
+    overflow: hidden;
+    height: 100vh;
+}
+
+/* 粒子背景 */
+#particles-js {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    z-index: -2;
+    background: radial-gradient(circle at center, #1a0a0a 0%, #000 100%);
+}
+
+/* 主游戏容器 */
 .game-container {
     position: relative;
     width: 100vw;
     height: 100vh;
     display: flex;
     flex-direction: column;
+    background: var(--dark-bg);
 }
 
-/* 背景图片容器 */
-.background-container {
+/* 顶部导航栏 */
+.game-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 30px;
+    background: linear-gradient(90deg, var(--darker-bg) 0%, var(--card-bg) 50%, var(--darker-bg) 100%);
+    border-bottom: 2px solid var(--primary-gold);
+    box-shadow: 0 2px 20px var(--shadow-color);
+    backdrop-filter: blur(10px);
+}
+
+.game-title {
+    font-family: 'Cinzel', serif;
+    color: var(--primary-gold);
+    font-size: 1.8rem;
+    font-weight: 700;
+    text-shadow: 0 0 10px var(--glow-color);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.game-title .subtitle {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    font-weight: 400;
+    margin-left: 15px;
+}
+
+.nav-right .ui-controls {
+    display: flex;
+    gap: 10px;
+}
+
+.ui-controls .ui.button.icon {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    color: var(--primary-gold);
+    transition: all 0.3s ease;
+}
+
+.ui-controls .ui.button.icon:hover {
+    background: var(--primary-gold);
+    color: var(--dark-bg);
+    box-shadow: 0 0 15px var(--glow-color);
+    transform: translateY(-2px);
+}
+
+/* 游戏主界面 */
+.game-interface {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 350px 1fr 400px;
+    gap: 20px;
+    padding: 20px;
+    overflow: hidden;
+}
+
+/* 左侧信息面板 */
+.info-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    overflow-y: auto;
+}
+
+/* 场景状态卡片 */
+.scene-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 8px 32px var(--shadow-color);
+    backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+}
+
+.scene-card:hover {
+    box-shadow: 0 12px 40px var(--glow-color);
+    transform: translateY(-2px);
+}
+
+.card-header {
+    background: linear-gradient(135deg, var(--primary-gold), #b8860b);
+    padding: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.card-header h2 {
+    font-family: 'Cinzel', serif;
+    color: var(--dark-bg);
+    font-size: 1.4rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.scene-indicator {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--dark-bg);
+    position: relative;
+    overflow: hidden;
+}
+
+.fog-effect {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(45deg, transparent, var(--primary-gold), transparent);
+    animation: fogPulse 3s ease-in-out infinite;
+}
+
+@keyframes fogPulse {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 1; }
+}
+
+.scene-content {
+    padding: 20px;
+}
+
+.scene-description {
+    margin-bottom: 20px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+    font-style: italic;
+}
+
+.scene-section {
+    margin-bottom: 20px;
+}
+
+.scene-section h3 {
+    font-family: 'Cinzel', serif;
+    color: var(--primary-gold);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* 物品网格 */
+.items-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+}
+
+.item-card {
+    background: var(--darker-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 15px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.item-card:hover {
+    border-color: var(--primary-gold);
+    box-shadow: 0 0 15px var(--shadow-color);
+    transform: translateY(-3px);
+}
+
+.item-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, var(--glow-color), transparent);
+    transition: left 0.5s ease;
+}
+
+.item-card:hover::before {
+    left: 100%;
+}
+
+/* 人物列表 */
+.characters-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.character-card {
+    background: var(--darker-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 12px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.character-card:hover {
+    border-color: var(--primary-gold);
+    background: rgba(212, 175, 55, 0.1);
+}
+
+/* 玩家状态 */
+.player-status {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 15px;
+    padding: 20px;
+    box-shadow: 0 8px 32px var(--shadow-color);
+}
+
+.status-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.status-header h3 {
+    font-family: 'Cinzel', serif;
+    color: var(--primary-gold);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.health-bar {
+    width: 100px;
+    height: 8px;
+    background: var(--darker-bg);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.health-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #ff4444, var(--primary-gold));
+    transition: width 0.3s ease;
+}
+
+.inventory-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+    gap: 8px;
+    margin-bottom: 15px;
+}
+
+/* 中央游戏区域 */
+.game-view {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 15px;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+}
+
+.scene-background {
     position: absolute;
     top: 0;
     left: 0;
     width: 100%;
     height: 100%;
-    background-image: url('/static/images/foggy_tavern_background.png');
     background-size: cover;
     background-position: center;
-    z-index: -1;
-    filter: brightness(0.5);
-    transition: background-image 1s ease-in-out;
+    transition: all 1s ease;
+}
+
+.background-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+        135deg,
+        rgba(0, 0, 0, 0.7) 0%,
+        rgba(20, 20, 20, 0.5) 50%,
+        rgba(0, 0, 0, 0.7) 100%
+    );
+}
+
+.fog-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><filter id="fog"><feTurbulence type="fractalNoise" baseFrequency="0.01" numOctaves="3"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.3 0"/></filter><rect width="100%" height="100%" filter="url(%23fog)"/></svg>');
+    animation: fogDrift 20s ease-in-out infinite;
+}
+
+@keyframes fogDrift {
+    0%, 100% { transform: translateX(0) translateY(0); }
+    33% { transform: translateX(10px) translateY(-5px); }
+    66% { transform: translateX(-5px) translateY(10px); }
+}
+
+.interaction-hints {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    z-index: 10;
+}
+
+.hint-bubble {
+    background: var(--card-bg);
+    border: 1px solid var(--primary-gold);
+    border-radius: 20px;
+    padding: 12px 20px;
+    color: var(--primary-gold);
+    font-size: 0.9rem;
+    animation: pulseGlow 2s ease-in-out infinite;
+    backdrop-filter: blur(10px);
+}
+
+@keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 5px var(--glow-color); }
+    50% { box-shadow: 0 0 20px var(--glow-color); }
+}
+
+/* 右侧对话面板 */
+.dialogue-panel {
+    display: flex;
+    flex-direction: column;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 8px 32px var(--shadow-color);
+}
+
+.dialogue-header {
+    background: linear-gradient(135deg, var(--darker-bg), var(--card-bg));
+    padding: 15px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.dialogue-header h3 {
+    font-family: 'Cinzel', serif;
+    color: var(--primary-gold);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.dialogue-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+}
+
+.dialogue-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 10px;
+    margin-bottom: 15px;
+}
+
+.dialogue-message {
+    margin-bottom: 12px;
+    padding: 12px 15px;
+    border-radius: 8px;
+    max-width: 85%;
+    word-wrap: break-word;
+    animation: messageSlide 0.3s ease-out;
+}
+
+@keyframes messageSlide {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.dialogue-message.system {
+    background: rgba(100, 100, 255, 0.1);
+    border-left: 3px solid #6666ff;
+    color: #ccccff;
+    align-self: flex-start;
+}
+
+.dialogue-message.character {
+    background: rgba(212, 175, 55, 0.1);
+    border-left: 3px solid var(--primary-gold);
+    color: var(--primary-gold);
+    align-self: flex-start;
+}
+
+.dialogue-message.player {
+    background: rgba(100, 255, 100, 0.1);
+    border-right: 3px solid #66ff66;
+    color: #ccffcc;
+    align-self: flex-end;
+    margin-left: auto;
+}
+
+.dialogue-message .speaker {
+    font-family: 'Cinzel', serif;
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: var(--primary-gold);
+}
+
+.dialogue-input-area {
+    border-top: 1px solid var(--border-color);
+    padding-top: 15px;
+}
+
+.input-group {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.input-group .ui.input {
+    flex: 1;
+}
+
+.input-group input {
+    background: var(--darker-bg);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    border-radius: 8px;
+}
+
+.input-group input:focus {
+    border-color: var(--primary-gold);
+    box-shadow: 0 0 10px var(--glow-color);
+}
+
+.dialogue-actions {
+    display: flex;
+    gap: 10px;
+}
+
+/* 底部操作栏 */
+.action-bar {
+    padding: 15px 30px;
+    background: linear-gradient(90deg, var(--darker-bg) 0%, var(--card-bg) 50%, var(--darker-bg) 100%);
+    border-top: 2px solid var(--primary-gold);
+    box-shadow: 0 -2px 20px var(--shadow-color);
+}
+
+.action-buttons {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.action-buttons .ui.button.large {
+    font-family: 'Cinzel', serif;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    color: var(--primary-gold);
+    padding: 12px 24px;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.action-buttons .ui.button.large:hover {
+    background: var(--primary-gold);
+    color: var(--dark-bg);
+    box-shadow: 0 0 15px var(--glow-color);
+    transform: translateY(-2px);
+}
+
+/* 模态框样式 */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(5px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s ease;
+}
+
+.modal.visible {
+    opacity: 1;
+    visibility: visible;
+}
+
+.modal-content {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 15px;
+    width: 90%;
+    max-width: 600px;
+    max-height: 80vh;
+    overflow: hidden;
+    box-shadow: 0 20px 60px var(--shadow-color);
+    animation: modalSlide 0.3s ease-out;
+}
+
+@keyframes modalSlide {
+    from {
+        opacity: 0;
+        transform: translateY(-50px) scale(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.modal-header {
+    background: linear-gradient(135deg, var(--primary-gold), #b8860b);
+    padding: 20px 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-header h2 {
+    font-family: 'Cinzel', serif;
+    color: var(--dark-bg);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.close-modal {
+    background: none;
+    border: none;
+    color: var(--dark-bg);
+    font-size: 1.5rem;
+    cursor: pointer;
+    transition: transform 0.3s ease;
+}
+
+.close-modal:hover {
+    transform: rotate(90deg);
+}
+
+.modal-body {
+    padding: 30px;
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+/* 场景选项网格 */
+.scene-options-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+}
+
+.scene-option {
+    background: var(--darker-bg);
+    border: 2px solid var(--border-color);
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.scene-option:hover {
+    border-color: var(--primary-gold);
+    box-shadow: 0 0 20px var(--glow-color);
+    transform: translateY(-3px);
+}
+
+.scene-option::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, var(--glow-color), transparent);
+    transition: left 0.5s ease;
+}
+
+.scene-option:hover::before {
+    left: 100%;
+}
+
+/* 设置网格 */
+.settings-grid {
+    display: grid;
+    gap: 20px;
+}
+
+.setting-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px;
+    background: var(--darker-bg);
+    border-radius: 8px;
+}
+
+.setting-item label {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+/* 加载屏幕 */
+.loading-screen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--dark-bg);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 2000;
+    transition: opacity 0.5s ease;
+}
+
+.loading-content {
+    text-align: center;
+    color: var(--primary-gold);
+}
+
+.loading-icon {
+    font-size: 3rem;
+    margin-bottom: 20px;
+    animation: rotate 2s linear infinite;
+}
+
+@keyframes rotate {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.loading-bar {
+    width: 200px;
+    height: 4px;
+    background: var(--border-color);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 20px;
+}
+
+.loading-progress {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary-gold), var(--secondary-gold));
+    width: 0%;
+    animation: loading 3s ease-in-out infinite;
+}
+
+@keyframes loading {
+    0% { width: 0%; }
+    50% { width: 70%; }
+    100% { width: 100%; }
+}
+
+/* 响应式设计 */
+@media (max-width: 1400px) {
+    .game-interface {
+        grid-template-columns: 300px 1fr 350px;
+    }
+}
+
+@media (max-width: 1200px) {
+    .game-interface {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr auto;
+    }
+    
+    .info-panel {
+        order: 3;
+        flex-direction: row;
+        overflow-x: auto;
+        gap: 15px;
+    }
+    
+    .scene-card, .player-status {
+        min-width: 280px;
+    }
+}
+
+@media (max-width: 768px) {
+    .game-nav {
+        padding: 10px 20px;
+    }
+    
+    .game-title {
+        font-size: 1.5rem;
+    }
+    
+    .game-interface {
+        padding: 10px;
+        gap: 10px;
+    }
+    
+    .action-buttons {
+        flex-direction: column;
+        align-items: center;
+    }
+    
+    .action-buttons .ui.button.large {
+        width: 200px;
+    }
+}
+
+/* 自定义滚动条 */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--darker-bg);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--primary-gold);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--secondary-gold);
+}
+
+/* 隐藏类 */
+.hidden {
+    display: none !important;
+    opacity: 0;
 }
 
 /* 游戏标题 */
@@ -588,4 +1353,92 @@ body {
 
 .fade-in {
     animation: fadeIn 0.5s ease-out;
+}
+
+/* 场景和物品选择器样式 */
+.scene-grid,
+.items-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    padding: 20px;
+}
+
+.scene-card,
+.item-card {
+    background: rgba(0, 0, 0, 0.7);
+    border: 1px solid #444;
+    border-radius: 8px;
+    padding: 15px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-align: center;
+}
+
+.scene-card:hover,
+.item-card:hover {
+    border-color: #ffd700;
+    background: rgba(255, 215, 0, 0.1);
+    transform: translateY(-2px);
+}
+
+.scene-icon,
+.item-icon {
+    font-size: 2em;
+    margin-bottom: 10px;
+    color: #ffd700;
+}
+
+.journal-content {
+    padding: 20px;
+    color: #fff;
+}
+
+.journal-section {
+    margin-bottom: 20px;
+    padding: 15px;
+    background: rgba(0, 0, 0, 0.5);
+    border-radius: 8px;
+    border-left: 3px solid #ffd700;
+}
+
+.journal-section h3 {
+    color: #ffd700;
+    margin-bottom: 10px;
+}
+
+.journal-section ul {
+    list-style: none;
+    padding: 0;
+}
+
+.journal-section li {
+    padding: 5px 0;
+    border-bottom: 1px solid #333;
+}
+
+/* 通知样式 */
+.notification {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: rgba(0, 0, 0, 0.9);
+    border: 1px solid #ffd700;
+    border-radius: 8px;
+    padding: 15px 20px;
+    color: #ffd700;
+    z-index: 10000;
+    transform: translateX(100%);
+    transition: transform 0.3s ease;
+}
+
+.notification.show {
+    transform: translateX(0);
+}
+
+@media (max-width: 768px) {
+    .scene-grid,
+    .items-list {
+        grid-template-columns: 1fr;
+    }
 }

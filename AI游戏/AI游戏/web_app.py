@@ -179,6 +179,86 @@ def send_dialogue():
     data = request.json
     return jsonify(web_game.continue_dialogue(data.get('message')))
 
+@app.route('/api/chat', methods=['POST'])
+def chat():
+    data = request.json
+    message = data.get('message', '')
+    context = data.get('context', {})
+    
+    try:
+        # 模拟AI响应（实际项目中可以集成真实的AI服务）
+        responses = [
+            "迷雾中传来微弱的声音...",
+            "你感觉到有什么东西在注视着你。",
+            "古老的符文在墙上闪烁。",
+            "空气中弥漫着神秘的气息。",
+            "远处传来隐约的钟声...",
+            "这片区域似乎隐藏着什么秘密。",
+            "你听到了脚步声，但看不到任何人。",
+            "烛光突然摇曳，仿佛有风吹过。"
+        ]
+        
+        # 根据场景和消息生成更相关的响应
+        scene_name = context.get('scene', 'unknown')
+        if '你好' in message or 'hello' in message.lower():
+            response = "欢迎来到迷雾镇，旅行者。这里充满了未知和神秘..."
+        elif '谁' in message or '什么' in message:
+            response = "这是一个很好的问题。也许答案就在你眼前，只是你还没有发现。"
+        elif '帮助' in message or 'help' in message.lower():
+            response = "我可以为你指引方向，但最终的选择还是要由你自己做出。"
+        else:
+            response = responses[hash(message) % len(responses)]
+        
+        return jsonify({
+            'response': response,
+            'character': '神秘声音',
+            'gameUpdate': {
+                'newItem': None,
+                'sceneChange': None,
+                'healthChange': 0
+            }
+        })
+        
+    except Exception as e:
+        return jsonify({
+            'response': '系统出现了一些问题，请稍后重试。',
+            'character': '系统',
+            'error': str(e)
+        })
+
+@app.route('/api/game/state', methods=['GET'])
+def get_game_state():
+    """获取当前游戏状态"""
+    return jsonify({
+        'currentScene': 'tavern',
+        'playerState': {
+            'health': 100,
+            'maxHealth': 100,
+            'inventory': [],
+            'location': '迷雾酒馆'
+        }
+    })
+
+@app.route('/api/game/save', methods=['POST'])
+def save_game():
+    """保存游戏"""
+    data = request.json
+    # 这里可以保存到数据库
+    return jsonify({'status': 'success', 'message': '游戏已保存'})
+
+@app.route('/api/game/load', methods=['GET'])
+def load_game():
+    """加载游戏"""
+    return jsonify({
+        'playerState': {
+            'health': 100,
+            'maxHealth': 100,
+            'inventory': [],
+            'location': '迷雾酒馆'
+        },
+        'currentScene': 'tavern'
+    })
+
 if __name__ == '__main__':
     # 确保templates和static目录存在
     for dir_name in ['templates', 'static']:

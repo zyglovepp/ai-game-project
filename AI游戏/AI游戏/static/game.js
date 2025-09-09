@@ -1,0 +1,651 @@
+// 完整的AI游戏交互逻辑
+class AIGame {
+    constructor() {
+        this.currentScene = 'tavern';
+        this.playerState = {
+            health: 100,
+            maxHealth: 100,
+            inventory: [],
+            location: '迷雾酒馆',
+            progress: 0
+        };
+        this.gameState = {
+            scenes: {},
+            characters: {},
+            items: {},
+            quests: {}
+        };
+        this.dialogueHistory = [];
+        this.apiEndpoint = '/api';
+        this.init();
+    }
+
+    init() {
+        this.setupGameData();
+        this.setupEventListeners();
+        this.loadGameState();
+        this.updateUI();
+        this.startGameLoop();
+    }
+
+    setupGameData() {
+        // 游戏场景数据
+        this.gameState.scenes = {
+            'tavern': {
+                id: 'tavern',
+                name: '迷雾酒馆',
+                description: '古老的酒馆笼罩在迷雾中，烛光摇曳，空气中弥漫着神秘的气息。酒馆的角落里坐着几个看起来很有故事的人。',
+                background: '/static/images/foggy_tavern_background.png',
+                items: [
+                    { id: 'ancient-key', name: '古老钥匙', description: '一把锈迹斑斑的古老钥匙，似乎能开启某扇门', icon: '🔑', found: false },
+                    { id: 'mysterious-letter', name: '神秘信件', description: '一封用古老文字书写的信件，内容似乎很重要', icon: '📜', found: false },
+                    { id: 'wine-bottle', name: '红酒', description: '一瓶陈年的红酒，散发着诱人的香气', icon: '🍷', found: false }
+                ],
+                characters: [
+                    { id: 'old-bartender', name: '老酒保', description: '看起来很有故事的老人', icon: '🧔', dialogue: '欢迎来到迷雾酒馆，年轻人。这里可不是普通的地方...' },
+                    { id: 'mysterious-stranger', name: '神秘人', description: '戴着面具的陌生人', icon: '🎭', dialogue: '你在寻找什么？真相？还是只是另一个谎言？' }
+                ],
+                exits: ['forest', 'castle']
+            },
+            'forest': {
+                id: 'forest',
+                name: '幽暗森林',
+                description: '茂密的森林深处，月光透过枝叶洒下斑驳的光影。远处传来奇怪的声音，让人不寒而栗。',
+                background: '/static/images/forest_beyond_background.png',
+                items: [
+                    { id: 'magic-herb', name: '魔法草药', description: '散发着微光的神奇草药，具有治愈效果', icon: '🌿', found: false },
+                    { id: 'old-compass', name: '古老罗盘', description: '指针永远指向北方的罗盘，看起来很古老', icon: '🧭', found: false },
+                    { id: 'forest-map', name: '森林地图', description: '标记着秘密路径的地图，可能指引重要地点', icon: '🗺️', found: false }
+                ],
+                characters: [
+                    { id: 'forest-witch', name: '森林女巫', description: '居住在森林深处的女巫，据说能实现愿望', icon: '🧙‍♀️', dialogue: '森林在诉说着古老的秘密，你听到了吗？' },
+                    { id: 'lost-traveler', name: '迷路的旅人', description: '看起来需要帮助的人，也许知道一些信息', icon: '🚶', dialogue: '我在这里迷路了三天...这片森林有古怪。' }
+                ],
+                exits: ['tavern', 'castle', 'church']
+            },
+            'castle': {
+                id: 'castle',
+                name: '古老城堡',
+                description: '废弃的城堡矗立在山巅，石墙上爬满了青苔。城堡内部传来诡异的声音，似乎有什么在等待着。',
+                background: '/static/images/abandoned_church_background.png',
+                items: [
+                    { id: 'castle-key', name: '城堡钥匙', description: '开启古老城堡深处的钥匙', icon: '🗝️', found: false },
+                    { id: 'ancient-book', name: '古籍', description: '记载着古老秘密的书籍，封面有奇怪的符号', icon: '📚', found: false },
+                    { id: 'royal-crown', name: '王冠', description: '象征权力的古老王冠，散发着神秘光芒', icon: '👑', found: false }
+                ],
+                characters: [
+                    { id: 'castle-ghost', name: '城堡幽灵', description: '古老的城堡守护者，似乎有未完成的心愿', icon: '👻', dialogue: '我已经在这里等待了三百年...等待着那个能解开诅咒的人。' },
+                    { id: 'old-guard', name: '老守卫', description: '忠诚的城堡守卫，虽然已经变成了幽灵', icon: '⚔️', dialogue: '想要通过这里？先回答我的问题。' }
+                ],
+                exits: ['tavern', 'forest']
+            }
+        };
+    }
+
+    setupEventListeners() {
+        // 场景切换按钮
+        document.querySelectorAll('.scene-option').forEach(option => {
+            option.addEventListener('click', (e) => {
+                const sceneId = e.currentTarget.getAttribute('data-scene');
+                this.changeScene(sceneId);
+            });
+        });
+
+        // 物品点击
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('.item-card')) {
+                const itemCard = e.target.closest('.item-card');
+                const itemId = itemCard.getAttribute('data-item');
+                this.collectItem(itemId);
+            }
+            
+            if (e.target.closest('.character-card')) {
+                const charCard = e.target.closest('.character-card');
+                const charId = charCard.getAttribute('data-character');
+                this.startDialogue(charId);
+            }
+        });
+
+        // 对话发送
+        const sendButton = document.querySelector('.send-message-btn');
+        const messageInput = document.querySelector('.message-input');
+        
+        if (sendButton) {
+            sendButton.addEventListener('click', () => this.sendMessage());
+        }
+        
+        if (messageInput) {
+            messageInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') this.sendMessage();
+            });
+        }
+
+        // 模态框控制
+        document.querySelectorAll('[data-modal]').forEach(button => {
+            button.addEventListener('click', (e) => {
+                const modalId = e.target.getAttribute('data-modal');
+                this.openModal(modalId);
+            });
+        });
+
+        document.querySelectorAll('.close-modal').forEach(button => {
+            button.addEventListener('click', (e) => {
+                const modal = e.target.closest('.modal');
+                this.closeModal(modal.id);
+            });
+        });
+
+        // 动作按钮
+        document.querySelectorAll('.action-btn').forEach(button => {
+            button.addEventListener('click', (e) => {
+                const action = e.target.getAttribute('data-action');
+                this.performAction(action);
+            });
+        });
+
+        // 底部操作按钮
+        const moveSceneBtn = document.getElementById('move-scene');
+        if (moveSceneBtn) {
+            moveSceneBtn.addEventListener('click', () => this.openModal('scene-selector'));
+        }
+
+        const examineItemsBtn = document.getElementById('examine-items');
+        if (examineItemsBtn) {
+            examineItemsBtn.addEventListener('click', () => this.openModal('items-modal'));
+        }
+
+        const journalBtn = document.getElementById('journal-btn');
+        if (journalBtn) {
+            journalBtn.addEventListener('click', () => this.openModal('journal-modal'));
+        }
+    }
+
+    async sendMessage() {
+        const input = document.querySelector('.message-input');
+        const message = input.value.trim();
+        
+        if (!message) return;
+
+        // 添加玩家消息到对话
+        this.addDialogueMessage('你', message, 'player');
+        input.value = '';
+
+        try {
+            // 发送到AI API
+            const response = await fetch(`${this.apiEndpoint}/chat`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    message: message,
+                    context: {
+                        scene: this.currentScene,
+                        playerState: this.playerState,
+                        history: this.dialogueHistory
+                    }
+                })
+            });
+
+            const data = await response.json();
+            
+            // 添加AI响应
+            this.addDialogueMessage(data.character || '系统', data.response, 'character');
+            
+            // 更新游戏状态
+            if (data.gameUpdate) {
+                this.applyGameUpdate(data.gameUpdate);
+            }
+            
+            this.dialogueHistory.push({
+                player: message,
+                ai: data.response,
+                timestamp: Date.now()
+            });
+
+        } catch (error) {
+            console.error('AI响应失败:', error);
+            this.addDialogueMessage('系统', '网络连接出现问题，请稍后重试。', 'system');
+        }
+    }
+
+    addDialogueMessage(speaker, message, type) {
+        const messagesContainer = document.querySelector('.dialogue-messages');
+        if (!messagesContainer) return;
+
+        const messageEl = document.createElement('div');
+        messageEl.className = `dialogue-message ${type}`;
+        messageEl.innerHTML = `
+            <div class="speaker">${speaker}</div>
+            <div class="message-text">${message}</div>
+        `;
+        
+        messagesContainer.appendChild(messageEl);
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+
+    changeScene(sceneId) {
+        if (!this.gameState.scenes[sceneId]) return;
+
+        this.currentScene = sceneId;
+        this.playerState.location = this.gameState.scenes[sceneId].name;
+        
+        // 直接更新场景显示，无加载动画
+        this.updateSceneDisplay();
+        this.updateBackground();
+        this.closeModal('scene-selector');
+        
+        // 添加场景切换消息
+        this.addDialogueMessage('系统', `你来到了${this.gameState.scenes[sceneId].name}`, 'system');
+    }
+
+    updateSceneDisplay() {
+        const scene = this.gameState.scenes[this.currentScene];
+        if (!scene) return;
+
+        // 更新场景信息
+        const sceneNameEl = document.querySelector('.scene-name');
+        const sceneDescEl = document.querySelector('.scene-description');
+        
+        if (sceneNameEl) sceneNameEl.textContent = scene.name;
+        if (sceneDescEl) sceneDescEl.textContent = scene.description;
+
+        // 更新物品列表
+        this.updateItemsList(scene);
+        
+        // 更新人物列表
+        this.updateCharactersList(scene);
+    }
+
+    updateItemsList(scene) {
+        const itemsGrid = document.querySelector('.items-grid');
+        if (!itemsGrid) return;
+
+        itemsGrid.innerHTML = '';
+        scene.items.forEach(item => {
+            if (!item.found) {
+                const itemCard = document.createElement('div');
+                itemCard.className = 'item-card';
+                itemCard.setAttribute('data-item', item.id);
+                itemCard.innerHTML = `
+                    <div class="item-icon">${item.icon}</div>
+                    <div class="item-name">${item.name}</div>
+                    <div class="item-desc">${item.description}</div>
+                `;
+                itemsGrid.appendChild(itemCard);
+            }
+        });
+    }
+
+    updateCharactersList(scene) {
+        const charactersList = document.querySelector('.characters-list');
+        if (!charactersList) return;
+
+        charactersList.innerHTML = '';
+        scene.characters.forEach(character => {
+            const charCard = document.createElement('div');
+            charCard.className = 'character-card';
+            charCard.setAttribute('data-character', character.id);
+            charCard.innerHTML = `
+                <div class="character-icon">${character.icon}</div>
+                <div class="character-name">${character.name}</div>
+                <div class="character-desc">${character.description}</div>
+            `;
+            charactersList.appendChild(charCard);
+        });
+    }
+
+    collectItem(itemId) {
+        const scene = this.gameState.scenes[this.currentScene];
+        const item = scene.items.find(i => i.id === itemId);
+        
+        if (!item || item.found) return;
+
+        item.found = true;
+        this.playerState.inventory.push(item);
+        
+        // 更新UI
+        this.updatePlayerInventory();
+        this.updateSceneDisplay();
+        
+        // 显示通知
+        this.showNotification(`获得了 ${item.name}!`);
+        
+        // 添加对话消息
+        this.addDialogueMessage('系统', `你发现了 ${item.name}: ${item.description}`, 'system');
+    }
+
+    showMoveSceneModal() {
+        const modalContent = this.createSceneSelector();
+        this.openModal('scene-selector');
+        
+        // 更新场景选择器内容
+        const sceneOptions = document.getElementById('scene-options');
+        if (sceneOptions) {
+            sceneOptions.innerHTML = modalContent;
+            
+            // 重新绑定事件
+            sceneOptions.querySelectorAll('.scene-card').forEach(card => {
+                card.addEventListener('click', (e) => {
+                    const sceneId = e.currentTarget.getAttribute('data-scene');
+                    this.changeScene(sceneId);
+                    this.closeModal('scene-selector');
+                });
+            });
+        }
+    }
+
+    showExamineItemsModal() {
+        const modalContent = this.createItemsList();
+        this.openModal('items-modal');
+        
+        // 更新物品详情内容
+        const itemsList = document.querySelector('#items-modal .items-list');
+        if (itemsList) {
+            itemsList.innerHTML = modalContent;
+            
+            // 重新绑定事件
+            itemsList.querySelectorAll('.item-card').forEach(card => {
+                card.addEventListener('click', (e) => {
+                    const itemId = e.currentTarget.getAttribute('data-item');
+                    this.collectItem(itemId);
+                    this.closeModal('items-modal');
+                });
+            });
+        }
+    }
+
+    showJournalModal() {
+        const journalContent = this.createJournalContent();
+        this.openModal('journal-modal');
+        
+        // 更新日志内容
+        const journalContentEl = document.querySelector('#journal-modal .journal-content');
+        if (journalContentEl) {
+            journalContentEl.innerHTML = journalContent;
+        }
+    }
+
+    createSceneSelector() {
+        let html = '<div class="scene-grid">';
+        const currentScene = this.gameState.scenes[this.currentScene];
+        
+        if (currentScene && currentScene.exits) {
+            currentScene.exits.forEach(sceneId => {
+                const scene = this.gameState.scenes[sceneId];
+                if (scene) {
+                    html += `
+                        <div class="scene-card" data-scene="${sceneId}">
+                            <div class="scene-icon">
+                                <i class="fas fa-map-marker-alt"></i>
+                            </div>
+                            <h3>${scene.name}</h3>
+                            <p>${scene.description.substring(0, 50)}...</p>
+                        </div>
+                    `;
+                }
+            });
+        }
+        html += '</div>';
+        return html || '<p>当前没有可前往的场景</p>';
+    }
+
+    createItemsList() {
+        const scene = this.gameState.scenes[this.currentScene];
+        if (!scene || !scene.items) return '<p>当前场景没有物品</p>';
+
+        let html = '<div class="items-list">';
+        scene.items.forEach(item => {
+            if (!item.found) {
+                html += `
+                    <div class="item-card" data-item="${item.id}">
+                        <div class="item-icon">${item.icon}</div>
+                        <h4>${item.name}</h4>
+                        <p>${item.description}</p>
+                    </div>
+                `;
+            }
+        });
+        html += '</div>';
+        return html || '<p>当前场景没有可收集的物品</p>';
+    }
+
+    createJournalContent() {
+        const scene = this.gameState.scenes[this.currentScene];
+        return `
+            <div class="journal-content">
+                <h2>冒险日志</h2>
+                <div class="journal-section">
+                    <h3>当前位置</h3>
+                    <p>${scene ? scene.name : '未知'}</p>
+                </div>
+                <div class="journal-section">
+                    <h3>收集物品</h3>
+                    <p>${this.playerState.inventory.length} 件物品</p>
+                    <ul>
+                        ${this.playerState.inventory.map(item => `
+                            <li>${item.icon} ${item.name}</li>
+                        `).join('')}
+                    </ul>
+                </div>
+                <div class="journal-section">
+                    <h3>对话记录</h3>
+                    <p>共 ${this.dialogueHistory.length} 条对话</p>
+                </div>
+            </div>
+        `;
+    }
+
+    updatePlayerInventory() {
+        const inventoryGrid = document.querySelector('.inventory-grid');
+        if (!inventoryGrid) return;
+
+        inventoryGrid.innerHTML = '';
+        this.playerState.inventory.forEach(item => {
+            const itemEl = document.createElement('div');
+            itemEl.className = 'inventory-item';
+            itemEl.setAttribute('data-item', item.id);
+            itemEl.innerHTML = `
+                <div class="item-icon-small">${item.icon}</div>
+                <div class="item-tooltip">${item.name}</div>
+            `;
+            inventoryGrid.appendChild(itemEl);
+        });
+    }
+
+    startDialogue(characterId) {
+        const scene = this.gameState.scenes[this.currentScene];
+        const character = scene.characters.find(c => c.id === characterId);
+        
+        if (!character) return;
+
+        this.addDialogueMessage(character.name, character.dialogue, 'character');
+    }
+
+    performAction(action) {
+        switch(action) {
+            case 'explore':
+                this.exploreArea();
+                break;
+            case 'rest':
+                this.restPlayer();
+                break;
+            case 'save':
+                this.saveGame();
+                break;
+            case 'load':
+                this.loadGame();
+                break;
+        }
+    }
+
+    exploreArea() {
+        const messages = [
+            '你仔细探索了周围的环境...',
+            '发现了一些有趣的线索。',
+            '空气中弥漫着神秘的气息。',
+            '你感觉到有什么东西在注视着你。'
+        ];
+        
+        const randomMessage = messages[Math.floor(Math.random() * messages.length)];
+        this.addDialogueMessage('系统', randomMessage, 'system');
+    }
+
+    restPlayer() {
+        const healAmount = Math.min(20, this.playerState.maxHealth - this.playerState.health);
+        this.playerState.health += healAmount;
+        
+        this.updatePlayerStatus();
+        this.addDialogueMessage('系统', `你休息了一会儿，恢复了 ${healAmount} 点生命值。`, 'system');
+    }
+
+    updatePlayerStatus() {
+        const healthFill = document.querySelector('.health-fill');
+        if (healthFill) {
+            const percentage = (this.playerState.health / this.playerState.maxHealth) * 100;
+            healthFill.style.width = `${percentage}%`;
+        }
+
+        const locationEl = document.querySelector('.player-location');
+        if (locationEl) {
+            locationEl.textContent = this.playerState.location;
+        }
+    }
+
+    updateBackground() {
+        const scene = this.gameState.scenes[this.currentScene];
+        const sceneBg = document.querySelector('.scene-background');
+        if (sceneBg && scene.background) {
+            sceneBg.style.backgroundImage = `url(${scene.background})`;
+        }
+    }
+
+    showLoading() {
+        const loading = document.getElementById('loading-screen');
+        if (loading) loading.classList.remove('hidden');
+    }
+
+    hideLoading() {
+        const loading = document.getElementById('loading-screen');
+        if (loading) loading.classList.add('hidden');
+    }
+
+    showNotification(message) {
+        const notification = document.createElement('div');
+        notification.className = 'notification show';
+        notification.innerHTML = `
+            <div class="notification-content">
+                <i class="fas fa-bell"></i>
+                <span>${message}</span>
+            </div>
+        `;
+        
+        document.body.appendChild(notification);
+        
+        setTimeout(() => {
+            notification.classList.remove('show');
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.parentNode.removeChild(notification);
+                }
+            }, 300);
+        }, 3000);
+    }
+
+    openModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+            modal.classList.add('visible');
+            document.body.style.overflow = 'hidden';
+        }
+    }
+
+    closeModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+            modal.classList.remove('visible');
+            document.body.style.overflow = '';
+        }
+    }
+
+    saveGame() {
+        const saveData = {
+            playerState: this.playerState,
+            currentScene: this.currentScene,
+            dialogueHistory: this.dialogueHistory,
+            timestamp: Date.now()
+        };
+        
+        localStorage.setItem('aiGameSave', JSON.stringify(saveData));
+        this.showNotification('游戏已保存！');
+    }
+
+    loadGame() {
+        const saveData = localStorage.getItem('aiGameSave');
+        if (saveData) {
+            const data = JSON.parse(saveData);
+            this.playerState = data.playerState;
+            this.currentScene = data.currentScene;
+            this.dialogueHistory = data.dialogueHistory;
+            
+            this.updateUI();
+            this.showNotification('游戏已加载！');
+        } else {
+            this.showNotification('没有找到存档！');
+        }
+    }
+
+    loadGameState() {
+        // 从localStorage加载或初始化
+        const saved = localStorage.getItem('aiGameSave');
+        if (saved) {
+            this.loadGame();
+        } else {
+            this.updateUI();
+        }
+    }
+
+    updateUI() {
+        this.updateSceneDisplay();
+        this.updateBackground();
+        this.updatePlayerStatus();
+        this.updatePlayerInventory();
+    }
+
+    startGameLoop() {
+        // 游戏主循环
+        setInterval(() => {
+            // 可以在这里添加定时事件
+        }, 5000);
+    }
+}
+
+// 初始化游戏
+document.addEventListener('DOMContentLoaded', () => {
+    window.game = new AIGame();
+    
+    // 添加全局函数供HTML调用
+    window.sendMessage = () => game.sendMessage();
+    window.changeScene = (sceneId) => game.changeScene(sceneId);
+    window.saveGame = () => game.saveGame();
+    window.loadGame = () => game.loadGame();
+});
+
+// 键盘快捷键
+document.addEventListener('keydown', (e) => {
+    if (!window.game) return;
+    
+    switch(e.key) {
+        case 'Escape':
+            document.querySelectorAll('.modal.visible').forEach(modal => {
+                game.closeModal(modal.id);
+            });
+            break;
+        case 'Enter':
+            if (e.target.classList.contains('message-input')) {
+                e.preventDefault();
+                game.sendMessage();
+            }
+            break;
+    }
+});

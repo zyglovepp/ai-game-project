@@ -3,96 +3,260 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>迷雾镇 - AI跑团游戏</title>
+    <title>迷雾镇 - 哥特式恐怖冒险</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/semantic-ui@2.5.0/dist/semantic.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="/static/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
 </head>
 <body>
-    <!-- 游戏容器 -->
+    <!-- 粒子背景效果 -->
+    <div id="particles-js"></div>
+    
+    <!-- 主游戏容器 -->
     <div class="game-container">
-        <!-- 顶部标题区域 -->
-        <header class="game-header">
-            <h1>迷雾镇 - AI跑团游戏</h1>
-            <div class="ui-controls">
-                <button id="toggle-ui" class="ui button secondary small">隐藏UI</button>
-                <button id="toggle-info" class="ui button secondary small">隐藏信息</button>
-                <button id="toggle-dialogue" class="ui button secondary small">隐藏对话</button>
+        <!-- 顶部导航栏 -->
+        <nav class="game-nav">
+            <div class="nav-left">
+                <h1 class="game-title">
+                    <i class="fas fa-moon"></i>
+                    迷雾镇
+                    <span class="subtitle">哥特式恐怖冒险</span>
+                </h1>
             </div>
-        </header>
+            
+            <div class="nav-right">
+                <div class="ui-controls">
+                    <button id="toggle-ui" class="ui button icon" title="切换UI模式">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                    <button id="toggle-music" class="ui button icon" title="音乐开关">
+                        <i class="fas fa-volume-up"></i>
+                    </button>
+                    <button id="settings-btn" class="ui button icon" title="设置">
+                        <i class="fas fa-cog"></i>
+                    </button>
+                </div>
+            </div>
+        </nav>
 
-        <!-- 主游戏区域 -->
-        <main class="game-main">
+        <!-- 游戏主界面 -->
+        <main class="game-interface">
             <!-- 左侧信息面板 -->
-            <div class="info-panel">
-                <!-- 场景信息 -->
-                <div class="scene-info">
-                    <h2 id="scene-name">加载中...</h2>
-                    <div id="scene-description" class="scrollable-content"></div>
-                    
-                    <!-- 场景物品 -->
-                    <div id="scene-items" class="scene-section">
-                        <h3>重要物品：</h3>
-                        <div class="items-list"></div>
-                    </div>
-                    
-                    <!-- 场景人物 -->
-                    <div id="scene-characters" class="scene-section">
-                        <h3>在场人物：</h3>
-                        <div class="characters-list"></div>
-                    </div>
-                </div>
-
-                <!-- 玩家物品栏 -->
-                <div class="inventory">
-                    <h3>物品栏</h3>
-                    <button id="show-inventory" class="ui button primary">查看物品</button>
-                </div>
-            </div>
-
-            <!-- 右侧交互区域 -->
-            <div class="interaction-panel">
-                <!-- 游戏操作按钮 -->
-                <div class="game-actions">
-                    <button id="move-scene" class="ui button secondary">移动场景</button>
-                    <button id="examine-items" class="ui button secondary">调查物品</button>
-                    <button id="quit-game" class="ui button secondary">退出游戏</button>
-                </div>
-
-                <!-- 对话区域 -->
-                <div id="dialogue-container" class="dialogue-area">
-                    <div id="dialogue-history" class="scrollable-content"></div>
-                    <div id="dialogue-input" class="dialogue-input-container hidden">
-                        <div class="ui input">
-                            <input type="text" id="player-input" placeholder="输入对话内容...">
+            <aside class="info-panel">
+                <!-- 场景状态卡片 -->
+                <div class="scene-card">
+                    <div class="card-header">
+                        <h2 id="scene-name">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <span>迷雾酒吧</span>
+                        </h2>
+                        <div class="scene-indicator">
+                            <div class="fog-effect"></div>
                         </div>
-                        <button id="send-dialogue" class="ui button primary">发送</button>
-                        <button id="end-dialogue" class="ui button">结束对话</button>
+                    </div>
+                    
+                    <div class="scene-content">
+                        <div class="scene-description">
+                            <p id="scene-description-text">一座被迷雾笼罩的古老酒吧，空气中弥漫着神秘的气息...</p>
+                        </div>
+                        
+                        <!-- 场景物品 -->
+                        <div class="scene-section items-section">
+                            <h3><i class="fas fa-gem"></i> 神秘物品</h3>
+                            <div id="scene-items" class="items-grid"></div>
+                        </div>
+                        
+                        <!-- 场景人物 -->
+                        <div class="scene-section characters-section">
+                            <h3><i class="fas fa-users"></i> 在场人物</h3>
+                            <div id="scene-characters" class="characters-list"></div>
+                        </div>
                     </div>
                 </div>
-            </div>
+
+                <!-- 玩家状态 -->
+                <div class="player-status">
+                    <div class="status-header">
+                        <h3><i class="fas fa-user"></i> 冒险者</h3>
+                        <div class="health-bar">
+                            <div class="health-fill" style="width: 100%"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="inventory-section">
+                        <h4><i class="fas fa-briefcase"></i> 物品栏</h4>
+                        <div id="inventory-items" class="inventory-grid"></div>
+                        <button id="show-inventory" class="ui button fluid">
+                            <i class="fas fa-search"></i> 查看所有物品
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- 中央游戏区域 -->
+            <section class="game-view">
+                <!-- 背景场景 -->
+                <div class="scene-background">
+                    <div class="background-overlay"></div>
+                    <div class="fog-layer"></div>
+                    <div class="lighting-effects"></div>
+                </div>
+                
+                <!-- 场景交互提示 -->
+                <div class="interaction-hints">
+                    <div class="hint-bubble" id="scene-hint">
+                        <i class="fas fa-lightbulb"></i>
+                        点击物品或人物进行互动
+                    </div>
+                </div>
+            </section>
+
+            <!-- 右侧对话面板 -->
+            <aside class="dialogue-panel">
+                <div class="dialogue-header">
+                    <h3><i class="fas fa-comments"></i> 对话记录</h3>
+                    <div class="dialogue-controls">
+                        <button id="clear-dialogue" class="ui button icon small" title="清空对话">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="dialogue-container">
+                    <div id="dialogue-history" class="dialogue-messages"></div>
+                    
+                    <div class="dialogue-input-area">
+                        <div class="input-group">
+                            <div class="ui input fluid">
+                                <input type="text" id="player-input" 
+                                       placeholder="输入你想说的话..." 
+                                       maxlength="200">
+                            </div>
+                            <button id="send-dialogue" class="ui button primary">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                        <div class="dialogue-actions">
+                            <button id="clear-dialogue-btn" class="ui button basic">
+                                <i class="fas fa-eraser"></i> 清空
+                            </button>
+                            <button id="end-dialogue" class="ui button basic">
+                                <i class="fas fa-times"></i> 结束对话
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </aside>
         </main>
 
-        <!-- 背景图片容器 -->
-        <div class="background-container"></div>
+        <!-- 底部操作栏 -->
+        <footer class="action-bar">
+            <div class="action-buttons">
+                <button id="move-scene" class="ui button large">
+                    <i class="fas fa-walking"></i>
+                    探索场景
+                </button>
+                <button id="examine-items" class="ui button large">
+                    <i class="fas fa-search"></i>
+                    调查物品
+                </button>
+                <button id="journal-btn" class="ui button large">
+                    <i class="fas fa-book"></i>
+                    冒险日志
+                </button>
+            </div>
+        </footer>
     </div>
 
-    <!-- 模态框 -->
-    <div id="modal" class="modal">
+    <!-- 场景选择模态框 -->
+    <div id="scene-modal" class="modal scene-modal">
         <div class="modal-content">
             <div class="modal-header">
-                <h2 id="modal-title">模态框标题</h2>
-                <button id="close-modal" class="close-button">×</button>
+                <h2><i class="fas fa-compass"></i> 选择目的地</h2>
+                <button class="close-modal"><i class="fas fa-times"></i></button>
             </div>
-            <div id="modal-body" class="modal-body"></div>
-            <div class="modal-footer">
-                <button id="modal-confirm" class="ui button primary">确定</button>
-                <button id="modal-cancel" class="ui button">取消</button>
+            <div class="modal-body">
+                <div id="scene-options" class="scene-options-grid"></div>
             </div>
         </div>
     </div>
 
+    <!-- 物品详情模态框 -->
+    <div id="item-modal" class="modal item-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="item-title"><i class="fas fa-gem"></i> 物品详情</h2>
+                <button class="close-modal"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <div id="item-description" class="item-details"></div>
+                <div class="item-actions">
+                    <button id="examine-item-btn" class="ui button primary">
+                        <i class="fas fa-eye"></i> 详细查看
+                    </button>
+                    <button id="take-item-btn" class="ui button">
+                        <i class="fas fa-hand-paper"></i> 拿取物品
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 设置面板 -->
+    <div id="settings-modal" class="modal settings-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-cog"></i> 游戏设置</h2>
+                <button class="close-modal"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="settings-grid">
+                    <div class="setting-item">
+                        <label>背景音乐</label>
+                        <div class="ui toggle checkbox">
+                            <input type="checkbox" id="bg-music-toggle" checked>
+                            <label></label>
+                        </div>
+                    </div>
+                    <div class="setting-item">
+                        <label>音效</label>
+                        <div class="ui toggle checkbox">
+                            <input type="checkbox" id="sfx-toggle" checked>
+                            <label></label>
+                        </div>
+                    </div>
+                    <div class="setting-item">
+                        <label>迷雾效果</label>
+                        <div class="ui toggle checkbox">
+                            <input type="checkbox" id="fog-toggle" checked>
+                            <label></label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 冒险日志模态框 -->
+    <div id="journal-modal" class="modal journal-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-book"></i> 冒险日志</h2>
+                <button class="close-modal"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <div id="journal-content" class="journal-content">
+                    <!-- 动态内容 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript库 -->
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/semantic-ui@2.5.0/dist/semantic.min.js"></script>
-    <script src="/static/script.js"></script>
+    <script src="https://cdn.jsdelivr.net/particles.js/2.0.0/particles.min.js"></script>
+    <script src="/static/game.js"></script>
 </body>
 </html>
