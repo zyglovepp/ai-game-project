@@ -45,7 +45,7 @@ class AIGame {
                     { id: 'old-bartender', name: '老酒保', description: '看起来很有故事的老人', icon: '🧔', dialogue: '欢迎来到迷雾酒馆，年轻人。这里可不是普通的地方...' },
                     { id: 'mysterious-stranger', name: '神秘人', description: '戴着面具的陌生人', icon: '🎭', dialogue: '你在寻找什么？真相？还是只是另一个谎言？' }
                 ],
-                exits: ['forest', 'castle']
+                exits: ['forest', 'castle', 'market', 'harbor']
             },
             'forest': {
                 id: 'forest',
@@ -61,7 +61,7 @@ class AIGame {
                     { id: 'forest-witch', name: '森林女巫', description: '居住在森林深处的女巫，据说能实现愿望', icon: '🧙‍♀️', dialogue: '森林在诉说着古老的秘密，你听到了吗？' },
                     { id: 'lost-traveler', name: '迷路的旅人', description: '看起来需要帮助的人，也许知道一些信息', icon: '🚶', dialogue: '我在这里迷路了三天...这片森林有古怪。' }
                 ],
-                exits: ['tavern', 'castle', 'church']
+                exits: ['tavern', 'castle', 'cave', 'ruins']
             },
             'castle': {
                 id: 'castle',
@@ -77,7 +77,71 @@ class AIGame {
                     { id: 'castle-ghost', name: '城堡幽灵', description: '古老的城堡守护者，似乎有未完成的心愿', icon: '👻', dialogue: '我已经在这里等待了三百年...等待着那个能解开诅咒的人。' },
                     { id: 'old-guard', name: '老守卫', description: '忠诚的城堡守卫，虽然已经变成了幽灵', icon: '⚔️', dialogue: '想要通过这里？先回答我的问题。' }
                 ],
-                exits: ['tavern', 'forest']
+                exits: ['tavern', 'forest', 'tower', 'dungeon']
+            },
+            'market': {
+                id: 'market',
+                name: '迷雾集市',
+                description: '古老的集市隐藏在迷雾中，各种奇异的商贩在这里出售着神秘的商品。空气中弥漫着香料和魔法的气息。',
+                background: '/static/images/market_background.png',
+                items: [
+                    { id: 'magic-potion', name: '魔法药水', description: '一瓶闪烁着蓝光的药水，据说能恢复魔力', icon: '🧪', found: false },
+                    { id: 'crystal-ball', name: '水晶球', description: '能看到过去和未来的神秘球体', icon: '🔮', found: false },
+                    { id: 'merchant-map', name: '商人地图', description: '标记着秘密商路的古老地图', icon: '🗺️', found: false }
+                ],
+                characters: [
+                    { id: 'mystery-merchant', name: '神秘商人', description: '出售各种奇异商品的商人', icon: '🧙‍♂️', dialogue: '年轻人，我这有你需要的东西，就看你付不付得起代价...' },
+                    { id: 'fortune-teller', name: '占卜师', description: '能预知未来的神秘女子', icon: '👳‍♀️', dialogue: '你的命运充满了迷雾，但我看到了一丝光明...' }
+                ],
+                exits: ['tavern', 'harbor', 'blacksmith']
+            },
+            'harbor': {
+                id: 'harbor',
+                name: '迷雾港口',
+                description: '古老的港口被浓雾笼罩，破旧的船只停靠在岸边。远处传来海浪的声音，仿佛在诉说一个古老的故事。',
+                background: '/static/images/harbor_background.png',
+                items: [
+                    { id: 'captain-log', name: '船长日志', description: '记载着航海秘密的古老日志', icon: '📔', found: false },
+                    { id: 'golden-compass', name: '黄金罗盘', description: '指向宝藏方向的神奇罗盘', icon: '🧭', found: false },
+                    { id: 'pearl-necklace', name: '珍珠项链', description: '来自深海的珍贵项链，散发着微光', icon: '📿', found: false }
+                ],
+                characters: [
+                    { id: 'old-sailor', name: '老水手', description: '经历过无数风浪的老船长', icon: '⚓', dialogue: '这片海域隐藏着无数的秘密，年轻人，你想知道什么？' },
+                    { id: 'mermaid-statue', name: '美人鱼雕像', description: '会说话的神秘雕像', icon: '🗿', dialogue: '曾经有位水手在这里听到了美人鱼的歌声，然后他就消失了...' }
+                ],
+                exits: ['tavern', 'market', 'lighthouse']
+            },
+            'cave': {
+                id: 'cave',
+                name: '神秘洞穴',
+                description: '幽深的洞穴中闪烁着奇异的光芒，墙壁上刻满了古老的符文。深处传来奇怪的声音，让人不寒而栗。',
+                background: '/static/images/cave_background.png',
+                items: [
+                    { id: 'dragon-scale', name: '龙鳞', description: '传说中的龙留下的鳞片，坚不可摧', icon: '🐉', found: false },
+                    { id: 'crystal-shard', name: '水晶碎片', description: '蕴含着强大魔力的水晶碎片', icon: '💎', found: false },
+                    { id: 'ancient-scroll', name: '古老卷轴', description: '记载着失传魔法的卷轴', icon: '📜', found: false }
+                ],
+                characters: [
+                    { id: 'cave-hermit', name: '洞穴隐士', description: '独居在洞穴中的神秘老人', icon: '🧙‍♂️', dialogue: '我在这里生活了七十年，见过常人无法想象的事情...' },
+                    { id: 'shadow-figure', name: '暗影人', description: '居住在黑暗中的神秘存在', icon: '👤', dialogue: '光明会让人盲目，只有黑暗中才能看清真相...' }
+                ],
+                exits: ['forest', 'ruins', 'underground']
+            },
+            'ruins': {
+                id: 'ruins',
+                name: '古代遗迹',
+                description: '被时间遗忘的古老遗迹，断壁残垣间隐约可见昔日的辉煌。石柱上刻满了神秘的符文，仿佛在诉说一个古老的秘密。',
+                background: '/static/images/ruins_background.png',
+                items: [
+                    { id: 'ancient-amulet', name: '古老护身符', description: '能保护佩戴者免受邪恶侵害的护身符', icon: '📿', found: false },
+                    { id: 'stone-tablet', name: '石碑', description: '记载着远古文明秘密的石碑', icon: '🗿', found: false },
+                    { id: 'golden-idol', name: '黄金神像', description: '古老文明崇拜的神像，蕴含着神秘力量', icon: '🏺', found: false }
+                ],
+                characters: [
+                    { id: 'ruin-keeper', name: '遗迹守护者', description: '守护着古老秘密的幽灵', icon: '👻', dialogue: '这里埋藏着过去的秘密，只有真正的勇者才能揭开真相...' },
+                    { id: 'archaeologist', name: '考古学家', description: '研究古代文明的学者', icon: '👨‍🔬', dialogue: '这些遗迹的历史比我们想象的还要久远...' }
+                ],
+                exits: ['forest', 'cave', 'temple']
             }
         };
     }
@@ -106,9 +170,9 @@ class AIGame {
             }
         });
 
-        // 对话发送
-        const sendButton = document.querySelector('.send-message-btn');
-        const messageInput = document.querySelector('.message-input');
+        // 对话发送 - 修复选择器
+        const sendButton = document.getElementById('send-dialogue');
+        const messageInput = document.getElementById('player-input');
         
         if (sendButton) {
             sendButton.addEventListener('click', () => this.sendMessage());
@@ -117,6 +181,17 @@ class AIGame {
         if (messageInput) {
             messageInput.addEventListener('keypress', (e) => {
                 if (e.key === 'Enter') this.sendMessage();
+            });
+        }
+
+        // 清空对话按钮
+        const clearButton = document.getElementById('clear-dialogue-btn');
+        if (clearButton) {
+            clearButton.addEventListener('click', () => {
+                const messagesContainer = document.querySelector('.dialogue-messages');
+                if (messagesContainer) {
+                    messagesContainer.innerHTML = '';
+                }
             });
         }
 
@@ -146,12 +221,12 @@ class AIGame {
         // 底部操作按钮
         const moveSceneBtn = document.getElementById('move-scene');
         if (moveSceneBtn) {
-            moveSceneBtn.addEventListener('click', () => this.openModal('scene-selector'));
+            moveSceneBtn.addEventListener('click', () => this.showMoveSceneModal());
         }
 
         const examineItemsBtn = document.getElementById('examine-items');
         if (examineItemsBtn) {
-            examineItemsBtn.addEventListener('click', () => this.openModal('items-modal'));
+            examineItemsBtn.addEventListener('click', () => this.showExamineItemsModal());
         }
 
         const journalBtn = document.getElementById('journal-btn');
@@ -161,7 +236,7 @@ class AIGame {
     }
 
     async sendMessage() {
-        const input = document.querySelector('.message-input');
+        const input = document.getElementById('player-input');
         const message = input.value.trim();
         
         if (!message) return;
@@ -255,6 +330,51 @@ class AIGame {
         
         // 更新人物列表
         this.updateCharactersList(scene);
+        
+        // 更新场景角色卡牌展示
+        this.updateSceneCharactersCards();
+    }
+
+    // 更新场景角色卡牌展示
+    updateSceneCharactersCards() {
+        const scene = this.gameState.scenes[this.currentScene];
+        const container = document.getElementById('scene-characters-cards');
+        
+        if (!container || !scene || !scene.characters) return;
+        
+        container.innerHTML = '';
+        
+        scene.characters.forEach(character => {
+            const card = this.createCharacterFloatCard(character);
+            container.appendChild(card);
+        });
+    }
+
+    // 创建角色悬浮卡牌
+    createCharacterFloatCard(character) {
+        const card = document.createElement('div');
+        card.className = 'character-float-card';
+        card.dataset.characterId = character.id;
+        
+        card.innerHTML = `
+            <div class="character-avatar">
+                <i class="${character.icon}"></i>
+            </div>
+            <div class="character-info">
+                <h4 class="character-name">${character.name}</h4>
+                <p class="character-description">${character.description}</p>
+                <div class="character-interact">
+                    <span class="interact-btn">开始对话</span>
+                </div>
+            </div>
+        `;
+        
+        // 添加点击事件
+        card.addEventListener('click', () => {
+            this.startDialogue(character.id);
+        });
+        
+        return card;
     }
 
     updateItemsList(scene) {
@@ -278,7 +398,7 @@ class AIGame {
     }
 
     updateCharactersList(scene) {
-        const charactersList = document.querySelector('.characters-list');
+        const charactersList = document.querySelector('#scene-characters');
         if (!charactersList) return;
 
         charactersList.innerHTML = '';
@@ -317,7 +437,7 @@ class AIGame {
 
     showMoveSceneModal() {
         const modalContent = this.createSceneSelector();
-        this.openModal('scene-selector');
+        this.openModal('scene-modal');
         
         // 更新场景选择器内容
         const sceneOptions = document.getElementById('scene-options');
@@ -325,11 +445,11 @@ class AIGame {
             sceneOptions.innerHTML = modalContent;
             
             // 重新绑定事件
-            sceneOptions.querySelectorAll('.scene-card').forEach(card => {
+            sceneOptions.querySelectorAll('.scene-option-card').forEach(card => {
                 card.addEventListener('click', (e) => {
                     const sceneId = e.currentTarget.getAttribute('data-scene');
                     this.changeScene(sceneId);
-                    this.closeModal('scene-selector');
+                    this.closeModal('scene-modal');
                 });
             });
         }
@@ -337,19 +457,19 @@ class AIGame {
 
     showExamineItemsModal() {
         const modalContent = this.createItemsList();
-        this.openModal('items-modal');
+        this.openModal('item-modal');
         
         // 更新物品详情内容
-        const itemsList = document.querySelector('#items-modal .items-list');
-        if (itemsList) {
-            itemsList.innerHTML = modalContent;
+        const itemDescription = document.querySelector('#item-description');
+        if (itemDescription) {
+            itemDescription.innerHTML = modalContent;
             
             // 重新绑定事件
-            itemsList.querySelectorAll('.item-card').forEach(card => {
+            itemDescription.querySelectorAll('.item-card').forEach(card => {
                 card.addEventListener('click', (e) => {
                     const itemId = e.currentTarget.getAttribute('data-item');
                     this.collectItem(itemId);
-                    this.closeModal('items-modal');
+                    this.closeModal('item-modal');
                 });
             });
         }
@@ -367,7 +487,7 @@ class AIGame {
     }
 
     createSceneSelector() {
-        let html = '<div class="scene-grid">';
+        let html = '<div class="scene-options-grid">';
         const currentScene = this.gameState.scenes[this.currentScene];
         
         if (currentScene && currentScene.exits) {
@@ -375,19 +495,36 @@ class AIGame {
                 const scene = this.gameState.scenes[sceneId];
                 if (scene) {
                     html += `
-                        <div class="scene-card" data-scene="${sceneId}">
-                            <div class="scene-icon">
+                        <div class="scene-option-card" data-scene="${sceneId}">
+                            <div class="scene-image">
                                 <i class="fas fa-map-marker-alt"></i>
                             </div>
-                            <h3>${scene.name}</h3>
-                            <p>${scene.description.substring(0, 50)}...</p>
+                            <div class="scene-info">
+                                <h3>${scene.name}</h3>
+                                <p>${scene.description.substring(0, 80)}...</p>
+                                <div class="scene-tags">
+                                    <span class="tag">${scene.items.length} 物品</span>
+                                    <span class="tag">${scene.characters.length} 人物</span>
+                                </div>
+                            </div>
                         </div>
                     `;
                 }
             });
         }
         html += '</div>';
-        return html || '<p>当前没有可前往的场景</p>';
+        
+        // 添加当前场景信息
+        if (currentScene) {
+            html += `
+                <div class="current-scene-info">
+                    <h4>当前位置：${currentScene.name}</h4>
+                    <p>${currentScene.description}</p>
+                </div>
+            `;
+        }
+        
+        return html || '<p class="no-destinations">当前没有可前往的场景</p>';
     }
 
     createItemsList() {
