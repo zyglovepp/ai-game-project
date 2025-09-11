@@ -1,217 +1,167 @@
-# AI集成示例
-# 本文件展示如何集成AI模型来生成对话和人物图片
+# 硅基流动AI集成
+# 集成硅基流动平台的AI大模型API
 
+import os
 import requests
-from PIL import Image
-from io import BytesIO
+import json
+from typing import Dict, List, Any
 
-class AIIntegration:
-    def __init__(self, api_key=None):
-        # 在实际应用中，API密钥应该从环境变量或配置文件中加载
-        self.api_key = api_key
+class SiliconFlowAI:
+    def __init__(self, api_key: str = None):
+        """初始化硅基流动AI客户端
         
-    def generate_dialogue(self, character, player_input, current_scene, history=None):
+        Args:
+            api_key: 硅基流动API密钥，如果不提供则从环境变量SILICONFLOW_API_KEY获取
         """
-        生成角色回应的对话
-        参数:
-            character: 角色对象
-            player_input: 玩家输入
-            current_scene: 当前场景
-            history: 对话历史
-        返回:
-            生成的对话文本
+        self.api_key = api_key or os.getenv('SILICONFLOW_API_KEY')
+        if not self.api_key:
+            raise ValueError("请提供API密钥或设置SILICONFLOW_API_KEY环境变量")
+        
+        self.base_url = "https://api.siliconflow.cn/v1"
+        self.model = "Qwen/QwQ-32B"
+        
+    def generate_npc_response(self, 
+                            player_message: str, 
+                            npc_info: Dict[str, Any], 
+                            scene_context: Dict[str, Any], 
+                            dialogue_history: List[Dict[str, str]] = None) -> str:
+        """生成NPC的AI回复
+        
+        Args:
+            player_message: 玩家的输入消息
+            npc_info: NPC信息，包含name, description, personality等
+            scene_context: 场景上下文信息
+            dialogue_history: 对话历史记录
+            
+        Returns:
+            str: AI生成的NPC回复
         """
-        # 在实际应用中，这里应该调用真实的AI API
-        # 这里只是一个示例实现
         
-        # 构建提示词
-        prompt = self._build_dialogue_prompt(character, player_input, current_scene, history)
+        # 构建系统提示词
+        system_prompt = self._build_system_prompt(npc_info, scene_context)
         
-        try:
-            # 模拟API调用
-            # 在实际应用中，这里应该替换为真实的API调用代码
-            # 例如OpenAI API调用
-            # response = openai.Completion.create(
-            #     engine="text-davinci-003",
-            #     prompt=prompt,
-            #     max_tokens=150,
-            #     n=1,
-            #     stop=None,
-            #     temperature=0.7,
-            #     api_key=self.api_key
-            # )
-            # generated_text = response.choices[0].text.strip()
-            
-            # 模拟生成的对话（实际应用中应替换为上面的API调用）
-            generated_text = self._mock_dialogue_generation(character, player_input)
-            
-            return generated_text
-        except Exception as e:
-            print(f"生成对话时出错: {e}")
-            # 返回一个默认回应
-            return "我...我不知道该说什么。"
-            
-    def generate_character_image(self, character, emotion, scene=None):
-        """
-        生成角色的表情图片
-        参数:
-            character: 角色对象
-            emotion: 角色情绪
-            scene: 当前场景
-        返回:
-            图片对象（PIL.Image）
-        """
-        # 在实际应用中，这里应该调用真实的图像生成API
-        # 这里只是一个示例实现
+        # 构建消息历史
+        messages = [
+            {"role": "system", "content": system_prompt}
+        ]
         
-        # 构建图片生成的提示词
-        prompt = self._build_image_prompt(character, emotion, scene)
+        # 添加对话历史
+        if dialogue_history:
+            for entry in dialogue_history[-5:]:  # 只保留最近5轮对话
+                messages.append({
+                    "role": "user", 
+                    "content": entry.get("player", "")
+                })
+                messages.append({
+                    "role": "assistant", 
+                    "content": entry.get("npc", "")
+                })
         
-        try:
-            # 模拟API调用
-            # 在实际应用中，这里应该替换为真实的API调用代码
-            # 例如DALL-E API调用
-            # response = openai.Image.create(
-            #     prompt=prompt,
-            #     n=1,
-            #     size="1024x1024",
-            #     api_key=self.api_key
-            # )
-            # image_url = response['data'][0]['url']
-            # image_response = requests.get(image_url)
-            # image = Image.open(BytesIO(image_response.content))
-            
-            # 模拟生成的图片（实际应用中应替换为上面的API调用）
-            image = self._mock_image_generation(character, emotion)
-            
-            return image
-        except Exception as e:
-            print(f"生成图片时出错: {e}")
-            # 返回一个默认图片或None
-            return None
-            
-    def _build_dialogue_prompt(self, character, player_input, current_scene, history=None):
-        """构建对话生成的提示词"""
-        prompt = f""
-        prompt += f"角色：{character.name}（{character.role}）\n"
-        prompt += f"性格：{character.personality}，对话风格：{character.dialogue_style}\n"
-        prompt += f"当前场景：{current_scene.name}\n"
-        prompt += f"场景描述：{current_scene.description}\n"
+        # 添加当前玩家消息
+        messages.append({"role": "user", "content": player_message})
         
-        if history:
-            prompt += "对话历史：\n"
-            for i, (p, r) in enumerate(history, 1):
-                prompt += f"玩家{i}：{p}\n"
-                prompt += f"{character.name}{i}：{r}\n"
-                
-        prompt += f"玩家当前输入：{player_input}\n"
-        prompt += f"请以{character.name}的身份，根据其性格和对话风格，生成一个自然的回应：\n"
+        # 调用API
+        return self._call_api(messages)
+    
+    def _build_system_prompt(self, npc_info: Dict[str, Any], scene_context: Dict[str, Any]) -> str:
+        """构建系统提示词"""
+        
+        npc_name = npc_info.get('name', '神秘人')
+        npc_description = npc_info.get('description', '一个神秘的人物')
+        npc_role = npc_info.get('role', '未知角色')
+        
+        scene_name = scene_context.get('name', '未知地点')
+        scene_description = scene_context.get('description', '一个神秘的地方')
+        
+        prompt = f"""你是一位沉浸式的哥特式恐怖角色扮演游戏中的NPC。
+
+角色设定：
+- 姓名：{npc_name}
+- 身份：{npc_role}
+- 描述：{npc_description}
+- 当前场景：{scene_name}
+- 场景描述：{scene_description}
+
+游戏规则：
+1. 保持角色一致性，符合哥特式恐怖氛围
+2. 使用中文回复，语言风格要神秘、简洁、有韵味
+3. 回复要简洁自然，1-2句话为宜
+4. 可以适当透露一些线索或神秘信息，但不要直接给出答案
+5. 如果玩家询问敏感信息，可以表现得神秘或回避
+6. 可以询问玩家问题来推进对话
+7. 保持神秘感，营造恐怖悬疑氛围
+8. 不要打破第四面墙，不要说自己是AI
+
+请用第一人称回复，直接开始对话。"""
         
         return prompt
+    
+    def _call_api(self, messages: List[Dict[str, str]]) -> str:
+        """调用硅基流动API"""
         
-    def _build_image_prompt(self, character, emotion, scene=None):
-        """构建图片生成的提示词"""
-        # 角色外观描述（在实际应用中，这部分信息应该存储在角色对象中）
-        appearance = {
-            "Alicia": "年轻女性，金色长发，蓝色眼睛，穿着酒吧调酒师的服装，友善的表情",
-            "Old Tom": "老年男性，灰色短发，满脸皱纹，穿着旧警察制服，严肃的表情",
-            "Mystery Girl": "年轻女孩，黑色长发，紫色眼睛，穿着复古连衣裙，神秘的表情"
+        headers = {
+            'Authorization': f'Bearer {self.api_key}',
+            'Content-Type': 'application/json'
         }
         
-        # 情绪描述
-        emotion_descriptions = {
-            "happy": "开心地微笑，眼睛弯成月牙，嘴角上扬",
-            "sad": "悲伤地哭泣，眼泪顺着脸颊流下，眉头紧锁",
-            "angry": "愤怒地皱眉，眼睛圆睁，嘴巴紧闭或大喊",
-            "fearful": "害怕地退缩，眼睛睁大，嘴巴微张，身体发抖",
-            "surprised": "惊讶地瞪大眼睛，嘴巴张开成O形，身体微微后仰",
-            "neutral": "面无表情，眼神平静，嘴巴紧闭"
+        data = {
+            "model": self.model,
+            "messages": messages,
+            "temperature": 0.8,
+            "max_tokens": 150,
+            "top_p": 0.9,
+            "frequency_penalty": 0.1,
+            "presence_penalty": 0.1
         }
         
-        prompt = f"""
-        一个高质量的、细节丰富的插画，展示{character.name}，{appearance.get(character.name, "一个角色")}。
-        角色处于{emotion_descriptions.get(emotion, "平静的")}状态。
-        """
-        
-        if scene:
-            prompt += f"背景是{scene.name}，{scene.description}"
+        try:
+            response = requests.post(
+                f"{self.base_url}/chat/completions",
+                headers=headers,
+                json=data,
+                timeout=3000
+            )
             
-        prompt += "风格：动漫风格，色彩鲜艳，细节丰富，高清。"
-        
-        return prompt
-        
-    def _mock_dialogue_generation(self, character, player_input):
-        """模拟对话生成（用于演示，实际应用中应替换为真实的API调用）"""
-        # 简单的模拟逻辑，根据角色和玩家输入生成回应
-        mock_responses = {
-            "Alicia": {
-                "greeting": ["欢迎来到迷雾酒吧，有什么我可以帮你的吗？", "你好啊，今天过得怎么样？"],
-                "question": ["关于这个问题...我有些话想说但又不知道怎么开口。", "这是个好问题，让我想想怎么回答你。"],
-                "threat": ["请不要这样，我们可以好好沟通的。", "你吓到我了...为什么要这么说？"],
-                "default": ["嗯，我明白你的意思。", "原来是这样啊。"]
-            },
-            "Old Tom": {
-                "greeting": ["嘿，年轻人，又来酒吧了？", "今天想喝点什么？我请客。"],
-                "question": ["这个问题问得好，让我给你讲讲当年的故事。", "想知道答案？先陪我喝一杯。"],
-                "threat": ["小子，你是不是活腻了？敢这么跟我说话！", "别以为我老了就好欺负，我当年可是警察！"],
-                "default": ["哼，有意思。", "继续说，我在听。"]
-            },
-            "Mystery Girl": {
-                "greeting": ["...你能看到我？很少有人能注意到我。", "迷雾中的相遇...是命运的安排吗？"],
-                "question": ["答案就在你的内心深处...", "当迷雾散尽，真相自然会浮现。"],
-                "threat": ["不要靠近我！否则你会后悔的！", "迷雾会保护我的..."],
-                "default": ["...", "..."]
-            }
-        }
-        
-        # 简单的意图识别
-        if any(word in player_input.lower() for word in ["你好", "嗨", "您好", "早上好", "晚上好"]):
-            intent = "greeting"
-        elif any(word in player_input.lower() for word in ["什么", "为什么", "怎么", "哪里", "谁"]):
-            intent = "question"
-        elif any(word in player_input.lower() for word in ["打", "杀", "揍", "威胁", "砍"]):
-            intent = "threat"
-        else:
-            intent = "default"
+            response.raise_for_status()
+            result = response.json()
             
-        import random
-        return random.choice(mock_responses.get(character.name, {}).get(intent, ["..."]))
-        
-    def _mock_image_generation(self, character, emotion):
-        """模拟图片生成（用于演示，实际应用中应替换为真实的API调用）"""
-        # 在实际应用中，这里应该返回真实的图片
-        # 这里我们只是返回一个None，表示图片生成成功
-        return None
+            return result['choices'][0]['message']['content'].strip()
+            
+        except requests.exceptions.RequestException as e:
+            print(f"API调用失败: {e}")
+            return "抱歉，我现在无法回应。请稍后再试。"
+        except (KeyError, IndexError) as e:
+            print(f"API响应格式错误: {e}")
+            return "抱歉，我遇到了一些技术问题。"
+    
+    def test_connection(self) -> bool:
+        """测试API连接"""
+        try:
+            print(f"正在测试API连接，使用密钥: {self.api_key[:8]}...")
+            test_messages = [
+                {"role": "user", "content": "你好"}
+            ]
+            response = self._call_api(test_messages)
+            print(f"API连接测试成功，响应长度: {len(response)}")
+            return len(response) > 0
+        except Exception as e:
+            print(f"连接测试失败: {e}")
+            import traceback
+            traceback.print_exc()
+            return False
 
-# 使用示例
-if __name__ == "__main__":
-    # 创建AI集成实例
-    ai = AIIntegration()
-    
-    # 模拟一个角色
-    class MockCharacter:
-        def __init__(self, name, role, personality, dialogue_style):
-            self.name = name
-            self.role = role
-            self.personality = personality
-            self.dialogue_style = dialogue_style
-    
-    # 模拟一个场景
-    class MockScene:
-        def __init__(self, name, description):
-            self.name = name
-            self.description = description
-    
-    # 创建角色和场景
-    alicia = MockCharacter("Alicia", "调酒师", "热情好客但谨慎", "友好但谨慎")
-    foggy_tavern = MockScene("迷雾酒吧", "温暖的灯光照亮了这个小小的酒吧，空气中弥漫着酒精和木柴的味道。")
-    
-    # 生成对话
-    player_input = "我要打你"
-    response = ai.generate_dialogue(alicia, player_input, foggy_tavern)
-    print(f"生成的对话：{response}")
-    
-    # 生成图片
-    emotion = "fearful"  # 害怕的情绪
-    image = ai.generate_character_image(alicia, emotion, foggy_tavern)
-    print(f"图片生成{'成功' if image else '失败'}")
+# 全局AI实例
+ai_client = None
+
+def init_ai_client(api_key: str = None):
+    """初始化AI客户端"""
+    global ai_client
+    ai_client = SiliconFlowAI(api_key)
+    return ai_client
+
+def get_ai_client():
+    """获取AI客户端实例"""
+    global ai_client
+    if ai_client is None:
+        raise RuntimeError("AI客户端未初始化，请先调用init_ai_client()")
+    return ai_client

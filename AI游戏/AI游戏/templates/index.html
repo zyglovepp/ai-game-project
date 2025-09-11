@@ -137,6 +137,19 @@
                 </div>
                 
                 <div class="dialogue-container">
+                    <!-- AI初始化区域 -->
+                    <div class="api-setup" style="padding: 15px; margin-bottom: 15px; background: rgba(255, 215, 0, 0.1); border-radius: 8px; border-left: 3px solid #ffd700;">
+                        <h4 style="color: #ffd700; margin-bottom: 10px;">
+                            <i class="fas fa-robot"></i> AI对话功能
+                        </h4>
+                        <p style="font-size: 14px; color: #ccc; margin-bottom: 10px;">
+                            激活AI功能后，NPC将使用硅基流动大模型生成智能回复
+                        </p>
+                        <button id="init-ai-btn" class="ui button primary fluid">
+                            <i class="fas fa-key"></i> 输入API密钥激活AI
+                        </button>
+                    </div>
+
                     <div id="dialogue-history" class="dialogue-messages"></div>
                     
                     <div class="dialogue-input-area">

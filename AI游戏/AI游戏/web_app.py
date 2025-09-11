@@ -2,12 +2,16 @@ from flask import Flask, render_template, jsonify, request
 import os
 import sys
 import random
+from dotenv import load_dotenv
+
+# 加载环境变量
+load_dotenv()
 
 # 添加项目根目录到Python路径
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from main import FoggyTownGame, Character, Scene
-from ai_integration import AIIntegration
+from ai_integration import init_ai_client, get_ai_client
 
 app = Flask(__name__, template_folder='templates', static_folder='static')
 
@@ -15,8 +19,8 @@ app = Flask(__name__, template_folder='templates', static_folder='static')
 class WebGame:
     def __init__(self):
         self.game = FoggyTownGame()
-        self.ai = AIIntegration()
         self.current_dialogue_character = None
+        self.dialogue_history = []
 
     def get_current_scene(self):
         scene = self.game.current_scene
@@ -102,20 +106,64 @@ class WebGame:
 
     def continue_dialogue(self, player_input):
         if self.current_dialogue_character:
-            # 使用游戏逻辑生成对话
-            response = self.current_dialogue_character.respond(player_input, self.game.current_scene)
-            
-            # 更新角色情绪
-            # self.current_dialogue_character._update_emotion(player_input)  # 已经在respond方法中调用
-            
-            return {
-                'success': True,
-                'message': response
-            }
+            try:
+                # 使用AI生成对话回复
+                ai_client = get_ai_client()
+                
+                # 准备NPC信息
+                npc_info = {
+                    'name': self.current_dialogue_character.name,
+                    'role': self.current_dialogue_character.role,
+                    'description': self.current_dialogue_character.description,
+                    'personality': self.current_dialogue_character.personality
+                }
+                
+                # 准备场景上下文
+                scene_context = {
+                    'name': self.game.current_scene.name,
+                    'description': self.game.current_scene.description,
+                    'items': list(self.game.current_scene.key_items.keys()),
+                    'characters': list(self.game.current_scene.characters.keys())
+                }
+                
+                # 调用AI生成回复
+                response = ai_client.generate_npc_response(
+                    player_message=player_input,
+                    npc_info=npc_info,
+                    scene_context=scene_context,
+                    dialogue_history=self.dialogue_history
+                )
+                
+                # 更新对话历史
+                self.dialogue_history.append({
+                    'player': player_input,
+                    'npc': response
+                })
+                
+                # 限制历史长度，最多保留10轮对话
+                if len(self.dialogue_history) > 10:
+                    self.dialogue_history = self.dialogue_history[-10:]
+                
+                return {
+                    'success': True,
+                    'message': response,
+                    'ai_generated': True
+                }
+                
+            except Exception as e:
+                print(f"AI对话生成失败: {e}")
+                # 回退到游戏逻辑生成
+                response = self.current_dialogue_character.respond(player_input, self.game.current_scene)
+                return {
+                    'success': True,
+                    'message': response,
+                    'ai_generated': False
+                }
         return {'success': False, 'message': '没有正在进行的对话。'}
 
     def end_dialogue(self):
         self.current_dialogue_character = None
+        self.dialogue_history = []  # 清空对话历史
         return {'success': True}
 
     def _get_emotion_description(self, emotion):
@@ -142,6 +190,13 @@ class WebGame:
 
 # 创建全局游戏实例
 web_game = WebGame()
+
+# 应用启动时初始化AI客户端
+try:
+    init_ai_client()
+    print("✅ AI客户端已初始化")
+except Exception as e:
+    print(f"❌ AI客户端初始化失败: {e}")
 
 @app.route('/')
 def index():
@@ -186,32 +241,85 @@ def chat():
     context = data.get('context', {})
     
     try:
-        # 模拟AI响应（实际项目中可以集成真实的AI服务）
-        responses = [
-            "迷雾中传来微弱的声音...",
-            "你感觉到有什么东西在注视着你。",
-            "古老的符文在墙上闪烁。",
-            "空气中弥漫着神秘的气息。",
-            "远处传来隐约的钟声...",
-            "这片区域似乎隐藏着什么秘密。",
-            "你听到了脚步声，但看不到任何人。",
-            "烛光突然摇曳，仿佛有风吹过。"
-        ]
+        from ai_integration import get_ai_client
+        ai_client = get_ai_client()
         
-        # 根据场景和消息生成更相关的响应
-        scene_name = context.get('scene', 'unknown')
-        if '你好' in message or 'hello' in message.lower():
-            response = "欢迎来到迷雾镇，旅行者。这里充满了未知和神秘..."
-        elif '谁' in message or '什么' in message:
-            response = "这是一个很好的问题。也许答案就在你眼前，只是你还没有发现。"
-        elif '帮助' in message or 'help' in message.lower():
-            response = "我可以为你指引方向，但最终的选择还是要由你自己做出。"
+        # 获取当前场景和角色信息
+        scene_name = context.get('scene', 'tavern')
+        
+        # 获取当前场景信息
+        current_scene = web_game.game.current_scene
+        scene = {
+            'name': current_scene.name,
+            'description': current_scene.description,
+            'characters': current_scene.characters  # 已经是字符串列表
+        }
+        
+        # 构建NPC信息
+        characters = scene.get('characters', [])
+        if characters:
+            # 获取第一个角色的详细信息
+            char_name = characters[0]
+            char_obj = web_game.game.characters.get(char_name, {})
+            current_character = {
+                'name': char_obj.name if hasattr(char_obj, 'name') else char_name,
+                'description': char_obj.description if hasattr(char_obj, 'description') else '一个神秘的角色',
+                'role': char_obj.role if hasattr(char_obj, 'role') else '未知角色',
+                'personality': char_obj.personality if hasattr(char_obj, 'personality') else '神秘'
+            }
         else:
-            response = responses[hash(message) % len(responses)]
+            current_character = {
+                'name': '神秘声音',
+                'description': '一个神秘的声音从迷雾中传来',
+                'role': '未知存在',
+                'personality': '神秘而深沉'
+            }
+        
+        # 生成AI响应
+        try:
+            response = ai_client.generate_npc_response(
+                player_message=message,
+                npc_info=current_character,
+                scene_context={
+                    'name': scene.get('name', '未知地点'),
+                    'description': scene.get('description', '一个神秘的地方')
+                },
+                dialogue_history=context.get('history', [])
+            )
+        except Exception as e:
+            print(f"AI调用失败，使用模拟响应: {e}")
+            # 回退到模拟响应
+            npc_name = current_character.get('name', '神秘声音')
+            scene_name = scene.get('name', '未知地点')
+            
+            # 基于场景和角色的模拟响应
+            mock_responses = {
+                'Alicia': [
+                    f"欢迎来到{scene_name}！我是Alicia，这里的调酒师。",
+                    "这个小镇有很多秘密，你想了解什么？",
+                    "迷雾笼罩着一切，但真相总会浮出水面。"
+                ],
+                'Old Tom': [
+                    f"哼，{scene_name}...我在这地方待了几十年。",
+                    "年轻人，好奇心太重可不是好事。",
+                    "有些事情，还是不知道比较好。"
+                ],
+                'Mystery Girl': [
+                    "迷雾...迷雾中隐藏着真相...",
+                    "当月亮变红时，一切都会揭晓...",
+                    "你...能看到我吗？"
+                ]
+            }
+            
+            import random
+            if npc_name in mock_responses:
+                response = random.choice(mock_responses[npc_name])
+            else:
+                response = f"欢迎来到{scene_name}，旅行者。这里充满了神秘和未知。"
         
         return jsonify({
             'response': response,
-            'character': '神秘声音',
+            'character': current_character.get('name', '神秘声音'),
             'gameUpdate': {
                 'newItem': None,
                 'sceneChange': None,
@@ -219,9 +327,19 @@ def chat():
             }
         })
         
-    except Exception as e:
+    except RuntimeError as e:
+        # AI未初始化的情况
         return jsonify({
-            'response': '系统出现了一些问题，请稍后重试。',
+            'response': 'AI功能尚未激活，请先激活AI对话功能。',
+            'character': '系统',
+            'error': str(e)
+        })
+    except Exception as e:
+        print(f"AI对话失败: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({
+            'response': '抱歉，AI暂时无法回应，请稍后重试。',
             'character': '系统',
             'error': str(e)
         })
@@ -258,6 +376,89 @@ def load_game():
         },
         'currentScene': 'tavern'
     })
+
+@app.route('/api/init_ai', methods=['POST'])
+def init_ai():
+    """初始化AI客户端"""
+    data = request.json
+    api_key = data.get('api_key')
+    
+    try:
+        if not api_key:
+            return jsonify({
+                'success': False,
+                'error': '请提供API密钥'
+            })
+        
+        print(f"收到AI初始化请求，密钥长度: {len(api_key)}")
+        
+        from ai_integration import init_ai_client
+        ai_client = init_ai_client(api_key)
+        
+        # 测试连接
+        print("开始测试API连接...")
+        if ai_client.test_connection():
+            print("API连接测试成功")
+            return jsonify({
+                'success': True,
+                'message': 'AI客户端初始化成功'
+            })
+        else:
+            print("API连接测试失败")
+            return jsonify({
+                'success': False,
+                'error': 'API连接测试失败，请检查API密钥是否正确'
+            })
+            
+    except Exception as e:
+        print(f"AI初始化失败: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({
+            'success': False,
+            'error': f'初始化失败: {str(e)}'
+        })
+
+@app.route('/api/auto_init_ai', methods=['GET'])
+def auto_init_ai():
+    """自动从环境变量初始化AI客户端"""
+    try:
+        api_key = os.getenv('SILICONFLOW_API_KEY')
+        
+        if not api_key:
+            return jsonify({
+                'success': False,
+                'error': '未找到环境变量SILICONFLOW_API_KEY'
+            })
+        
+        print(f"从环境变量获取API密钥，密钥长度: {len(api_key)}")
+        
+        from ai_integration import init_ai_client
+        ai_client = init_ai_client(api_key)
+        
+        # 测试连接
+        print("开始测试API连接...")
+        if ai_client.test_connection():
+            print("API连接测试成功")
+            return jsonify({
+                'success': True,
+                'message': 'AI客户端自动初始化成功'
+            })
+        else:
+            print("API连接测试失败")
+            return jsonify({
+                'success': False,
+                'error': 'API连接测试失败，请检查环境变量中的API密钥是否正确'
+            })
+            
+    except Exception as e:
+        print(f"AI自动初始化失败: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({
+            'success': False,
+            'error': f'自动初始化失败: {str(e)}'
+        })
 
 if __name__ == '__main__':
     # 确保templates和static目录存在

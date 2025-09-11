@@ -17,6 +17,7 @@ class AIGame {
         };
         this.dialogueHistory = [];
         this.apiEndpoint = '/api';
+        this.aiInitialized = false;
         this.init();
     }
 
@@ -147,6 +148,12 @@ class AIGame {
     }
 
     setupEventListeners() {
+        // AI初始化按钮
+        const initAiBtn = document.getElementById('init-ai-btn');
+        if (initAiBtn) {
+            initAiBtn.addEventListener('click', () => this.initAI());
+        }
+
         // 场景切换按钮
         document.querySelectorAll('.scene-option').forEach(option => {
             option.addEventListener('click', (e) => {
@@ -262,7 +269,18 @@ class AIGame {
                 })
             });
 
+            if (!response.ok) {
+                // HTTP错误状态
+                const errorData = await response.json();
+                throw new Error(errorData.message || `HTTP ${response.status}`);
+            }
+
             const data = await response.json();
+            
+            if (!data.response) {
+                // 数据格式错误
+                throw new Error('API返回数据格式错误');
+            }
             
             // 添加AI响应
             this.addDialogueMessage(data.character || '系统', data.response, 'character');
@@ -280,7 +298,19 @@ class AIGame {
 
         } catch (error) {
             console.error('AI响应失败:', error);
-            this.addDialogueMessage('系统', '网络连接出现问题，请稍后重试。', 'system');
+            
+            // 更精确的错误处理
+            let errorMessage = '抱歉，暂时无法获得AI回应。';
+            
+            if (error.message.includes('Failed to fetch')) {
+                errorMessage = '网络连接失败，请检查网络连接后重试。';
+            } else if (error.message.includes('timeout')) {
+                errorMessage = 'AI响应超时，请稍后重试。';
+            } else if (error.message) {
+                errorMessage = error.message;
+            }
+            
+            this.addDialogueMessage('系统', errorMessage, 'system');
         }
     }
 
@@ -590,13 +620,65 @@ class AIGame {
         });
     }
 
-    startDialogue(characterId) {
-        const scene = this.gameState.scenes[this.currentScene];
-        const character = scene.characters.find(c => c.id === characterId);
-        
-        if (!character) return;
+    async startDialogue(characterId) {
+        if (!this.aiInitialized) {
+            this.addDialogueMessage('系统', 'AI功能尚未激活，请先激活AI对话功能。', 'system');
+            return;
+        }
 
-        this.addDialogueMessage(character.name, character.dialogue, 'character');
+        try {
+            const scene = this.gameState.scenes[this.currentScene];
+            const character = scene.characters.find(c => c.id === characterId);
+            
+            if (!character) {
+                this.addDialogueMessage('系统', '找不到该角色', 'system');
+                return;
+            }
+
+            this.showLoading();
+            
+            // 将前端角色ID映射到后端角色名称
+            const characterNameMap = {
+                'old-bartender': 'Alicia',
+                'mysterious-stranger': 'Old Tom',
+                'forest-witch': 'Mystery Girl',
+                'lost-traveler': 'Mystery Girl',
+                'castle-ghost': 'Old Tom',
+                'old-guard': 'Alicia',
+                'mystery-merchant': 'Old Tom',
+                'fortune-teller': 'Mystery Girl',
+                'old-sailor': 'Old Tom',
+                'mermaid-statue': 'Mystery Girl',
+                'cave-hermit': 'Old Tom',
+                'shadow-figure': 'Mystery Girl',
+                'ruin-keeper': 'Old Tom',
+                'archaeologist': 'Alicia'
+            };
+            
+            const backendCharacterName = characterNameMap[characterId] || character.name;
+
+            const response = await fetch(`${this.apiEndpoint}/start_dialogue`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    character_name: backendCharacterName
+                })
+            });
+
+            const data = await response.json();
+            
+            if (data.success) {
+                // 显示NPC的初始对话
+                this.addDialogueMessage(data.character.name, data.message, 'character');
+            } else {
+                this.addDialogueMessage('系统', data.message || '无法开始对话', 'system');
+            }
+        } catch (error) {
+            console.error('开始对话失败:', error);
+            this.addDialogueMessage('系统', '无法开始对话，请稍后重试。', 'system');
+        }
     }
 
     performAction(action) {
@@ -647,6 +729,32 @@ class AIGame {
         if (locationEl) {
             locationEl.textContent = this.playerState.location;
         }
+    }
+
+    applyGameUpdate(gameUpdate) {
+        if (!gameUpdate) return;
+        
+        // 更新生命值
+        if (gameUpdate.healthChange !== undefined && gameUpdate.healthChange !== 0) {
+            this.playerState.health += gameUpdate.healthChange;
+            this.playerState.health = Math.max(0, Math.min(this.playerState.maxHealth, this.playerState.health));
+            this.showNotification(`生命值 ${gameUpdate.healthChange > 0 ? '+' : ''}${gameUpdate.healthChange}`);
+        }
+        
+        // 更新物品
+        if (gameUpdate.newItem) {
+            this.playerState.inventory.push(gameUpdate.newItem);
+            this.showNotification(`获得物品: ${gameUpdate.newItem}`);
+        }
+        
+        // 更新场景
+        if (gameUpdate.sceneChange) {
+            this.changeScene(gameUpdate.sceneChange);
+        }
+        
+        // 更新UI
+        this.updatePlayerStatus();
+        this.updatePlayerInventory();
     }
 
     updateBackground() {
@@ -755,18 +863,173 @@ class AIGame {
             // 可以在这里添加定时事件
         }, 5000);
     }
+
+    // AI初始化方法
+    async initAI() {
+        const apiKey = prompt('请输入您的硅基流动API密钥：');
+        if (!apiKey) return;
+
+        const initBtn = document.getElementById('init-ai-btn');
+        const originalText = initBtn ? initBtn.textContent : '';
+        
+        if (initBtn) {
+            initBtn.textContent = '初始化中...';
+            initBtn.disabled = true;
+        }
+
+        try {
+            const response = await fetch(`${this.apiEndpoint}/init_ai`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ api_key: apiKey })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                this.aiInitialized = true;
+                this.showNotification('AI功能已激活！现在可以与NPC进行智能对话。', 'success');
+                
+                // 更新按钮状态
+                if (initBtn) {
+                    initBtn.textContent = 'AI已激活';
+                    initBtn.classList.add('btn-success');
+                    initBtn.classList.remove('btn-primary');
+                }
+                
+                // 隐藏API输入区域
+                const apiSection = document.querySelector('.api-setup');
+                if (apiSection) {
+                    apiSection.style.display = 'none';
+                }
+                
+            } else {
+                this.showNotification(`初始化失败: ${data.error}`, 'error');
+                if (initBtn) {
+                    initBtn.textContent = originalText;
+                    initBtn.disabled = false;
+                }
+            }
+        } catch (error) {
+            console.error('AI初始化失败:', error);
+            this.showNotification('连接失败，请检查网络或API密钥', 'error');
+            if (initBtn) {
+                initBtn.textContent = originalText;
+                initBtn.disabled = false;
+            }
+        }
+    }
+
+    // 自动初始化AI方法
+    async autoInitAI() {
+        const initBtn = document.getElementById('init-ai-btn');
+        
+        // 如果AI已经初始化，直接返回
+        if (this.aiInitialized) {
+            return;
+        }
+
+        // 显示加载状态
+        if (initBtn) {
+            initBtn.textContent = '正在检查AI配置...';
+            initBtn.disabled = true;
+        }
+
+        try {
+            const response = await fetch(`${this.apiEndpoint}/auto_init_ai`);
+            const data = await response.json();
+
+            if (data.success) {
+                this.aiInitialized = true;
+                this.showNotification('AI功能已自动激活！', 'success');
+                
+                // 更新按钮状态
+                if (initBtn) {
+                    initBtn.textContent = 'AI已激活';
+                    initBtn.classList.add('btn-success');
+                    initBtn.classList.remove('btn-primary');
+                }
+                
+                // 隐藏API输入区域
+                const apiSection = document.querySelector('.api-setup');
+                if (apiSection) {
+                    apiSection.style.display = 'none';
+                }
+                
+            } else {
+                console.log('自动初始化失败:', data.error);
+                // 不显示错误通知，保持手动激活按钮可用
+                if (initBtn) {
+                    initBtn.textContent = '激活AI对话功能';
+                    initBtn.disabled = false;
+                }
+            }
+        } catch (error) {
+            console.error('自动初始化请求失败:', error);
+            // 网络错误，保持手动激活按钮可用
+            if (initBtn) {
+                initBtn.textContent = '激活AI对话功能';
+                initBtn.disabled = false;
+            }
+        }
+    }
+
+    // 显示通知
+    showNotification(message, type = 'info') {
+        const notification = document.createElement('div');
+        notification.className = `notification notification-${type}`;
+        notification.textContent = message;
+        
+        // 添加样式
+        notification.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 5px;
+            color: white;
+            font-weight: bold;
+            z-index: 10000;
+            max-width: 300px;
+            word-wrap: break-word;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        `;
+        
+        if (type === 'success') {
+            notification.style.backgroundColor = '#28a745';
+        } else if (type === 'error') {
+            notification.style.backgroundColor = '#dc3545';
+        } else {
+            notification.style.backgroundColor = '#007bff';
+        }
+        
+        document.body.appendChild(notification);
+        
+        // 3秒后自动移除
+        setTimeout(() => {
+            if (notification.parentNode) {
+                notification.parentNode.removeChild(notification);
+            }
+        }, 3000);
+    }
 }
 
 // 初始化游戏
-document.addEventListener('DOMContentLoaded', () => {
-    window.game = new AIGame();
-    
-    // 添加全局函数供HTML调用
-    window.sendMessage = () => game.sendMessage();
-    window.changeScene = (sceneId) => game.changeScene(sceneId);
-    window.saveGame = () => game.saveGame();
-    window.loadGame = () => game.loadGame();
-});
+    document.addEventListener('DOMContentLoaded', () => {
+        window.game = new AIGame();
+        
+        // 页面加载后自动尝试从环境变量初始化AI
+        game.autoInitAI();
+        
+        // 添加全局函数供HTML调用
+        window.sendMessage = () => game.sendMessage();
+        window.changeScene = (sceneId) => game.changeScene(sceneId);
+        window.saveGame = () => game.saveGame();
+        window.loadGame = () => game.loadGame();
+    });
 
 // 键盘快捷键
 document.addEventListener('keydown', (e) => {
