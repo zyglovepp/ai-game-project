@@ -59,6 +59,7 @@ class AIGame {
                     { id: 'forest-map', name: '森林地图', description: '标记着秘密路径的地图，可能指引重要地点', icon: '🗺️', found: false }
                 ],
                 characters: [
+                    { id: 'mystery-girl', name: '神秘少女', description: '一个神秘的女孩，似乎在等待着什么', icon: '👧', dialogue: '你终于来了...我一直在等你。' },
                     { id: 'forest-witch', name: '森林女巫', description: '居住在森林深处的女巫，据说能实现愿望', icon: '🧙‍♀️', dialogue: '森林在诉说着古老的秘密，你听到了吗？' },
                     { id: 'lost-traveler', name: '迷路的旅人', description: '看起来需要帮助的人，也许知道一些信息', icon: '🚶', dialogue: '我在这里迷路了三天...这片森林有古怪。' }
                 ],
@@ -329,19 +330,55 @@ class AIGame {
         messagesContainer.scrollTop = messagesContainer.scrollHeight;
     }
 
-    changeScene(sceneId) {
+    async changeScene(sceneId) {
         if (!this.gameState.scenes[sceneId]) return;
 
-        this.currentScene = sceneId;
-        this.playerState.location = this.gameState.scenes[sceneId].name;
-        
-        // 直接更新场景显示，无加载动画
-        this.updateSceneDisplay();
-        this.updateBackground();
-        this.closeModal('scene-selector');
-        
-        // 添加场景切换消息
-        this.addDialogueMessage('系统', `你来到了${this.gameState.scenes[sceneId].name}`, 'system');
+        try {
+            // 获取后端场景名称映射
+            const sceneNameMap = {
+                'tavern': 'Foggy Tavern',
+                'forest': 'Forest Beyond',
+                'castle': 'Old Castle',
+                'market': 'Mysterious Market',
+                'harbor': 'Foggy Harbor',
+                'cave': 'Dark Cave',
+                'ruins': 'Ancient Ruins'
+            };
+            
+            const backendSceneName = sceneNameMap[sceneId] || sceneId;
+            
+            // 调用后端API同步场景
+            const response = await fetch(`${this.apiEndpoint}/move_scene`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    scene_name: backendSceneName
+                })
+            });
+
+            const data = await response.json();
+            
+            if (data.success) {
+                // 同步更新前端状态
+                this.currentScene = sceneId;
+                this.playerState.location = this.gameState.scenes[sceneId].name;
+                
+                // 更新场景显示
+                this.updateSceneDisplay();
+                this.updateBackground();
+                this.closeModal('scene-selector');
+                
+                // 添加场景切换消息
+                this.addDialogueMessage('系统', data.message, 'system');
+            } else {
+                this.addDialogueMessage('系统', data.message || '场景切换失败', 'system');
+            }
+        } catch (error) {
+            console.error('场景切换失败:', error);
+            this.addDialogueMessage('系统', '场景切换失败，请稍后重试。', 'system');
+        }
     }
 
     updateSceneDisplay() {
@@ -635,24 +672,28 @@ class AIGame {
                 return;
             }
 
+            // 清空之前的对话历史，确保角色切换时不会混淆
+            this.dialogueHistory = [];
+            
             this.showLoading();
             
-            // 将前端角色ID映射到后端角色名称
+            // 将前端角色ID映射到后端角色名称 - 每个角色独立映射
             const characterNameMap = {
                 'old-bartender': 'Alicia',
                 'mysterious-stranger': 'Old Tom',
-                'forest-witch': 'Mystery Girl',
-                'lost-traveler': 'Mystery Girl',
-                'castle-ghost': 'Old Tom',
-                'old-guard': 'Alicia',
-                'mystery-merchant': 'Old Tom',
-                'fortune-teller': 'Mystery Girl',
-                'old-sailor': 'Old Tom',
-                'mermaid-statue': 'Mystery Girl',
-                'cave-hermit': 'Old Tom',
-                'shadow-figure': 'Mystery Girl',
-                'ruin-keeper': 'Old Tom',
-                'archaeologist': 'Alicia'
+                'mystery-girl': 'Mystery Girl',
+                'forest-witch': 'Forest Witch',
+                'lost-traveler': 'Lost Traveler',
+                'castle-ghost': 'Castle Ghost',
+                'old-guard': 'Old Guard',
+                'mystery-merchant': 'Mystery Merchant',
+                'fortune-teller': 'Fortune Teller',
+                'old-sailor': 'Old Sailor',
+                'mermaid-statue': 'Mermaid Statue',
+                'cave-hermit': 'Cave Hermit',
+                'shadow-figure': 'Shadow Figure',
+                'ruin-keeper': 'Ruin Keeper',
+                'archaeologist': 'Archaeologist'
             };
             
             const backendCharacterName = characterNameMap[characterId] || character.name;
@@ -670,6 +711,8 @@ class AIGame {
             const data = await response.json();
             
             if (data.success) {
+                // 显示系统提示，明确告知正在与谁对话
+                this.addDialogueMessage('系统', `开始与 ${data.character.name} 对话`, 'system');
                 // 显示NPC的初始对话
                 this.addDialogueMessage(data.character.name, data.message, 'character');
             } else {
@@ -866,6 +909,11 @@ class AIGame {
 
     // AI初始化方法
     async initAI() {
+        // 先检查环境变量
+        const autoResult = await this.autoInitAI();
+        if (autoResult) return;
+
+        // 如果环境变量未配置，再提示用户输入
         const apiKey = prompt('请输入您的硅基流动API密钥：');
         if (!apiKey) return;
 
@@ -926,9 +974,9 @@ class AIGame {
     async autoInitAI() {
         const initBtn = document.getElementById('init-ai-btn');
         
-        // 如果AI已经初始化，直接返回
+        // 如果AI已经初始化，直接返回成功
         if (this.aiInitialized) {
-            return;
+            return true;
         }
 
         // 显示加载状态
@@ -958,6 +1006,8 @@ class AIGame {
                     apiSection.style.display = 'none';
                 }
                 
+                return true;
+                
             } else {
                 console.log('自动初始化失败:', data.error);
                 // 不显示错误通知，保持手动激活按钮可用
@@ -965,6 +1015,7 @@ class AIGame {
                     initBtn.textContent = '激活AI对话功能';
                     initBtn.disabled = false;
                 }
+                return false;
             }
         } catch (error) {
             console.error('自动初始化请求失败:', error);
@@ -973,6 +1024,7 @@ class AIGame {
                 initBtn.textContent = '激活AI对话功能';
                 initBtn.disabled = false;
             }
+            return false;
         }
     }
 

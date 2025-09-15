@@ -75,6 +75,25 @@
 - **哥特式风格**：回复符合游戏恐怖悬疑氛围
 - **中文支持**：完全中文对话体验
 
+## 项目结构
+```
+├── main.py              # 游戏核心逻辑
+├── web_app.py           # Web服务器和API
+├── ai_integration.py    # AI集成功能
+├── static/              # 前端静态文件
+│   ├── game.js         # 前端游戏逻辑
+│   ├── styles.css      # 样式文件
+│   └── images/         # 图片资源
+├── templates/          # HTML模板
+├── tests/              # 测试文件目录
+│   ├── test_*.py       # 功能测试脚本
+│   └── README.md       # 测试说明
+├── debug/              # 调试文件目录
+│   ├── debug_*.py      # 调试脚本
+│   └── README.md       # 调试说明
+└── images/             # 游戏图片资源
+```
+
 ## 技术实现
 - **AI模型**：硅基流动 Qwen/QwQ-32B
 - **API端点**：https://api.siliconflow.cn/v1/chat/completions
@@ -88,3 +107,11 @@
 ✅ 响应式UI设计
 ✅ 角色卡牌展示
 ✅ 智能NPC对话
+✅ 跨场景对话修复
+✅ 代码结构优化
+
+## 测试和调试
+- **测试文件**：位于`tests/`目录，用于功能验证
+- **调试文件**：位于`debug/`目录，用于开发调试
+- **运行测试**：`python tests/test_scene_switch.py`
+- **运行调试**：`python debug/debug_scene_switch.py`

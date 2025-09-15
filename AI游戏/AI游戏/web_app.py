@@ -58,9 +58,17 @@ class WebGame:
             '迷雾酒吧': 'Foggy Tavern',
             '废弃教堂': 'Abandoned Church',
             '镇外森林': 'Forest Beyond',
-            'Forest Beyond': 'Forest Beyond',
+            '神秘集市': 'Mysterious Market',
+            '古老遗迹': 'Ancient Ruins',
+            '黑暗洞穴': 'Dark Cave',
+            '古老城堡': 'Old Castle',
+            'Foggy Tavern': 'Foggy Tavern',
             'Abandoned Church': 'Abandoned Church',
-            'Foggy Tavern': 'Foggy Tavern'
+            'Forest Beyond': 'Forest Beyond',
+            'Mysterious Market': 'Mysterious Market',
+            'Ancient Ruins': 'Ancient Ruins',
+            'Dark Cave': 'Dark Cave',
+            'Old Castle': 'Old Castle'
         }
         
         # 获取英文场景键名
