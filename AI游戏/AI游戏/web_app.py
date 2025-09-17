@@ -134,18 +134,24 @@ class WebGame:
                     'characters': list(self.game.current_scene.characters.keys())
                 }
                 
-                # 调用AI生成回复
-                response = ai_client.generate_npc_response(
+                # 调用AI生成回复（包含文本和图像）
+                ai_result = ai_client.generate_npc_response(
                     player_message=player_input,
                     npc_info=npc_info,
                     scene_context=scene_context,
                     dialogue_history=self.dialogue_history
                 )
                 
+                # 提取文本回复
+                response_text = ai_result.get("text", "抱歉，我现在无法回应。")
+                
+                # 获取图像数据（如果有）
+                response_image = ai_result.get("image", None)
+                
                 # 更新对话历史
                 self.dialogue_history.append({
                     'player': player_input,
-                    'npc': response
+                    'npc': response_text
                 })
                 
                 # 限制历史长度，最多保留10轮对话
@@ -154,7 +160,8 @@ class WebGame:
                 
                 return {
                     'success': True,
-                    'message': response,
+                    'message': response_text,
+                    'image': response_image,
                     'ai_generated': True
                 }
                 
@@ -165,6 +172,7 @@ class WebGame:
                 return {
                     'success': True,
                     'message': response,
+                    'image': None,
                     'ai_generated': False
                 }
         return {'success': False, 'message': '没有正在进行的对话。'}
@@ -285,7 +293,8 @@ def chat():
         
         # 生成AI响应
         try:
-            response = ai_client.generate_npc_response(
+            # 调用AI生成回复（包含文本和图像）
+            ai_result = ai_client.generate_npc_response(
                 player_message=message,
                 npc_info=current_character,
                 scene_context={
@@ -294,6 +303,12 @@ def chat():
                 },
                 dialogue_history=context.get('history', [])
             )
+            
+            # 提取文本回复
+            response_text = ai_result.get("text", "抱歉，我现在无法回应。")
+            
+            # 获取图像数据（如果有）
+            response_image = ai_result.get("image", None)
         except Exception as e:
             print(f"AI调用失败，使用模拟响应: {e}")
             # 回退到模拟响应
@@ -321,19 +336,29 @@ def chat():
             
             import random
             if npc_name in mock_responses:
-                response = random.choice(mock_responses[npc_name])
+                response_text = random.choice(mock_responses[npc_name])
             else:
-                response = f"欢迎来到{scene_name}，旅行者。这里充满了神秘和未知。"
+                response_text = f"欢迎来到{scene_name}，旅行者。这里充满了神秘和未知。"
+            
+            # 模拟响应没有图像
+            response_image = None
         
-        return jsonify({
-            'response': response,
+        # 构建返回数据
+        response_data = {
+            'response': response_text,
             'character': current_character.get('name', '神秘声音'),
             'gameUpdate': {
                 'newItem': None,
                 'sceneChange': None,
                 'healthChange': 0
             }
-        })
+        }
+        
+        # 如果有图像数据，添加到返回数据中
+        if response_image:
+            response_data['image'] = response_image
+        
+        return jsonify(response_data)
         
     except RuntimeError as e:
         # AI未初始化的情况

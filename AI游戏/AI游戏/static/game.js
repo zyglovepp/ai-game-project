@@ -283,8 +283,8 @@ class AIGame {
                 throw new Error('API返回数据格式错误');
             }
             
-            // 添加AI响应
-            this.addDialogueMessage(data.character || '系统', data.response, 'character');
+            // 添加AI响应，传递图像数据（如果有）
+            this.addDialogueMessage(data.character || '系统', data.response, 'character', data.image);
             
             // 更新游戏状态
             if (data.gameUpdate) {
@@ -315,17 +315,29 @@ class AIGame {
         }
     }
 
-    addDialogueMessage(speaker, message, type) {
+    addDialogueMessage(speaker, message, type, image = null) {
         const messagesContainer = document.querySelector('.dialogue-messages');
         if (!messagesContainer) return;
 
         const messageEl = document.createElement('div');
         messageEl.className = `dialogue-message ${type}`;
-        messageEl.innerHTML = `
+        
+        // 基本消息内容
+        let messageHtml = `
             <div class="speaker">${speaker}</div>
             <div class="message-text">${message}</div>
         `;
         
+        // 如果有图像数据且是角色消息，添加图像
+        if (image && type === 'character') {
+            messageHtml += `
+                <div class="message-image">
+                    <img src="data:image/png;base64,${image}" alt="${speaker}的表情" class="character-emotion-image">
+                </div>
+            `;
+        }
+        
+        messageEl.innerHTML = messageHtml;
         messagesContainer.appendChild(messageEl);
         messagesContainer.scrollTop = messagesContainer.scrollHeight;
     }
