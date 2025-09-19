@@ -19,13 +19,13 @@ def test_api_format():
         print("❌ 未找到API密钥，请检查.env文件")
         return False
     
-    print(f"🔑 使用API密钥: {api_key[:8]}...")
+    print(f"🔑 API密钥已加载")
     
     # 构建请求
     url = "https://api.siliconflow.cn/v1/chat/completions"
     
     payload = {
-        "model": "Qwen/QwQ-32B",
+        "model": "Qwen/Qwen3-8B",
         "messages": [
             {
                 "role": "user",
@@ -42,18 +42,18 @@ def test_api_format():
     }
     
     print(f"🌐 请求URL: {url}")
-    print(f"📦 请求头: {headers}")
-    print(f"📄 请求体: {payload}")
+    print("📦 请求头: 已设置包含Authorization和Content-Type")
+    print(f"📄 请求体: 已构建包含model、messages等参数")
     
     try:
         response = requests.post(url, json=payload, headers=headers, timeout=10)
         
         print(f"📊 响应状态码: {response.status_code}")
-        print(f"📋 响应头: {dict(response.headers)}")
+        print(f"📋 响应头: 已获取")
         
         if response.status_code == 200:
             result = response.json()
-            print(f"✅ 成功响应: {result}")
+            print(f"✅ 成功响应: 已获取JSON格式响应")
             if 'choices' in result and len(result['choices']) > 0:
                 content = result['choices'][0]['message']['content']
                 print(f"💬 AI回复: {content}")
@@ -63,7 +63,7 @@ def test_api_format():
                 return False
         else:
             print(f"❌ 请求失败: {response.status_code}")
-            print(f"❌ 错误响应: {response.text}")
+            print(f"❌ 错误响应: 已获取错误信息")
             return False
             
     except requests.exceptions.RequestException as e:

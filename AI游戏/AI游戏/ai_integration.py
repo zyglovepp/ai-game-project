@@ -344,7 +344,7 @@ class SiliconFlowAI:
     def test_connection(self) -> bool:
         """测试API连接"""
         try:
-            print(f"正在测试API连接，使用密钥: {self.api_key[:8]}...")
+            print("正在测试API连接...")
             test_messages = [
                 {"role": "user", "content": "你好"}
             ]

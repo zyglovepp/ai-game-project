@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
 设置API密钥的实用脚本
+注意：请不要将.env文件提交到版本控制系统
 """
 
 import os
@@ -10,12 +11,14 @@ def set_api_key():
     """设置API密钥"""
     print("🔑 设置SiliconFlow API密钥")
     print("=" * 40)
+    print("⚠️  注意：.env文件包含敏感信息，请不要将其提交到版本控制系统！")
+    print("=" * 40)
     
     # 检查现有API密钥
     current_key = os.getenv('SILICONFLOW_API_KEY')
     if current_key:
-        print(f"当前已设置API密钥: {current_key[:8]}...")
-        choice = input("是否重新设置？(y/N): ").strip().lower()
+        print("当前已设置API密钥")
+        choice = input("是否重新设置？(y/N): " ).strip().lower()
         if choice != 'y':
             return current_key
     

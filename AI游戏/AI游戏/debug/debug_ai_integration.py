@@ -24,7 +24,6 @@ def debug_ai_integration():
     print(f"   API密钥存在: {bool(api_key)}")
     if api_key:
         print(f"   API密钥长度: {len(api_key)}")
-        print(f"   API密钥前缀: {api_key[:8]}...")
         if not api_key.startswith('sk-'):
             print("   ⚠️ 警告: API密钥格式可能不正确")
     else:
@@ -178,43 +177,35 @@ def test_real_game_usage():
     print(f"   玩家消息: {player_message}")
     print(f"   系统提示词长度: {len(system_prompt)}字符")
     
-    # 发送请求
-    api_key = os.getenv('SILICONFLOW_API_KEY')
-    if not api_key:
-        print("❌ 缺少API密钥")
-        return
-    
-    headers = {
-        'Authorization': f'Bearer {api_key}',
-        'Content-Type': 'application/json'
-    }
-    
-    payload = {
-        "model": "Qwen/QwQ-32B",
-        "messages": messages,
-        "temperature": 0.8,
-        "max_tokens": 150
-    }
-    
+    # 使用SiliconFlowAI类处理请求，避免直接处理API密钥
     try:
-        response = requests.post(
-            "https://api.siliconflow.cn/v1/chat/completions",
-            headers=headers,
-            json=payload,
-            timeout=15
+        from ai_integration import init_ai_client, get_ai_client
+        
+        # 确保AI客户端已初始化
+        try:
+            ai_client = get_ai_client()
+        except:
+            print("🔄 正在初始化AI客户端...")
+            # 这里不会显示API密钥，SiliconFlowAI类会从环境变量获取
+            init_ai_client()
+            ai_client = get_ai_client()
+            print("✅ AI客户端初始化完成")
+        
+        # 调用生成NPC响应的方法
+        result = ai_client.generate_npc_response(
+            player_message=player_message,
+            npc_info=npc_info,
+            scene_context=scene_context,
+            dialogue_history=[]
         )
         
-        if response.status_code == 200:
-            result = response.json()
-            content = result['choices'][0]['message']['content']
-            print(f"💬 AI回复: {content}")
-            return True
-        else:
-            print(f"❌ 游戏场景调用失败: {response.status_code}")
-            print(response.text)
-            
+        print(f"💬 AI回复: {result}")
+        return True
+        
     except Exception as e:
         print(f"❌ 游戏场景调用错误: {e}")
+        import traceback
+        traceback.print_exc()
     
     return False
 
